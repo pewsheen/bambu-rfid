@@ -50,7 +50,7 @@ jobs:
           zip -r BambuRFIDStudio-unsigned.ipa Payload
 
       - name: Upload IPA artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: BambuRFIDStudio-unsigned-ipa
           path: ios/BambuRFIDStudio-unsigned.ipa
