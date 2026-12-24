@@ -666,7 +666,7 @@ final class ChameleonBLEClient: NSObject, ObservableObject {
 
 extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        Task { @MainActor in
+        MainActor.assumeIsolated {
             self.bluetoothReady = central.state == .poweredOn
         }
     }
@@ -677,9 +677,9 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
-        let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Chameleon Ultra"
-        let item = DiscoveredChameleon(id: peripheral.identifier, peripheral: peripheral, name: name, rssi: RSSI.intValue)
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Chameleon Ultra"
+            let item = DiscoveredChameleon(id: peripheral.identifier, peripheral: peripheral, name: name, rssi: RSSI.intValue)
             if !self.discovered.contains(item) {
                 self.discovered.append(item)
             }
@@ -687,14 +687,14 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
-        Task { @MainActor in
+        MainActor.assumeIsolated {
             self.log(.info, "BLE link opened. Discovering Nordic UART service…")
             peripheral.discoverServices([Self.nusServiceUUID])
         }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
-        Task { @MainActor in
+        MainActor.assumeIsolated {
             self.cleanupConnection()
             if let error {
                 self.log(.warn, "Disconnected: \(error.localizedDescription)")
@@ -703,13 +703,15 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        guard let service = peripheral.services?.first(where: { $0.uuid == Self.nusServiceUUID }) else { return }
-        peripheral.discoverCharacteristics([Self.nusRxCharUUID, Self.nusTxCharUUID], for: service)
+        MainActor.assumeIsolated {
+            guard let service = peripheral.services?.first(where: { $0.uuid == Self.nusServiceUUID }) else { return }
+            peripheral.discoverCharacteristics([Self.nusRxCharUUID, Self.nusTxCharUUID], for: service)
+        }
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
-        guard let chars = service.characteristics else { return }
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            guard let chars = service.characteristics else { return }
             for char in chars {
                 if char.uuid == Self.nusRxCharUUID {
                     self.rxChar = char
@@ -721,14 +723,16 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
             if self.rxChar != nil && self.txChar != nil {
                 self.isConnected = true
                 self.log(.success, "Connected to \(self.connectedName ?? "Chameleon Ultra") via Bluetooth LE.")
-                await self.refreshDeviceInfo()
+                Task { @MainActor in
+                    await self.refreshDeviceInfo()
+                }
             }
         }
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
-        guard characteristic.uuid == Self.nusTxCharUUID, let data = characteristic.value else { return }
-        Task { @MainActor in
+        MainActor.assumeIsolated {
+            guard characteristic.uuid == Self.nusTxCharUUID, let data = characteristic.value else { return }
             self.rxBuffer.append(data)
             self.drainRxBuffer()
         }
