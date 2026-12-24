@@ -140,7 +140,7 @@ struct SpoolSceneView: UIViewRepresentable {
             displayLink = nil
         }
 
-        @objc private func step() {
+        @MainActor @objc private func step() {
             guard let node = spoolNode else { return }
             if !isDragging {
                 if abs(velX) > 0.0002 || abs(velY) > 0.0002 {
@@ -156,7 +156,7 @@ struct SpoolSceneView: UIViewRepresentable {
             }
         }
 
-        @objc func handlePan(_ gesture: UIPanGestureRecognizer) {
+        @MainActor @objc func handlePan(_ gesture: UIPanGestureRecognizer) {
             guard let node = spoolNode, let view = gesture.view else { return }
             let t = gesture.translation(in: view)
             let sens: Float = 0.011
@@ -179,7 +179,7 @@ struct SpoolSceneView: UIViewRepresentable {
             }
         }
 
-        @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {
+        @MainActor @objc func handlePinch(_ gesture: UIPinchGestureRecognizer) {
             guard let cam = cameraNode else { return }
             if gesture.state == .began {
                 baseZoom = currentZoom
@@ -189,7 +189,7 @@ struct SpoolSceneView: UIViewRepresentable {
             }
         }
 
-        @objc func handleReset() {
+        @MainActor @objc func handleReset() {
             SCNTransaction.begin()
             SCNTransaction.animationDuration = 0.35
             spoolNode?.simdOrientation = Self.initialOrientation

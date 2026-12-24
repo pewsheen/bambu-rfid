@@ -16,7 +16,7 @@ struct RootView: View {
 
     var body: some View {
         Group {
-            #if compiler(>=6.3)
+            #if compiler(>=6.4) && canImport(SwiftUI, _version: 8.1) && !targetEnvironment(macCatalyst)
             if #available(iOS 27.1, *) {
                 duoArrangementShell
             } else {
@@ -60,7 +60,7 @@ struct RootView: View {
         .navigationSplitViewStyle(.balanced)
     }
 
-    #if compiler(>=6.3)
+    #if compiler(>=6.4) && canImport(SwiftUI, _version: 8.1) && !targetEnvironment(macCatalyst)
     @available(iOS 27.1, *)
     private var duoArrangementShell: some View {
         ArrangementView {

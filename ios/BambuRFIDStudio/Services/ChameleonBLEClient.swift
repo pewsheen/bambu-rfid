@@ -84,9 +84,9 @@ struct ChameleonLogLine: Identifiable {
 /// and the exact 0x11 0xEF binary frame protocol from chameleon-ultra.js.
 @MainActor
 final class ChameleonBLEClient: NSObject, ObservableObject {
-    static let nusServiceUUID = CBUUID(string: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
-    static let nusRxCharUUID  = CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E") // Write to Chameleon
-    static let nusTxCharUUID  = CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E") // Notify from Chameleon
+    nonisolated static let nusServiceUUID = CBUUID(string: "6E400001-B5A3-F393-E0A9-E50E24DCCA9E")
+    nonisolated static let nusRxCharUUID  = CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E") // Write to Chameleon
+    nonisolated static let nusTxCharUUID  = CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E") // Notify from Chameleon
 
     private static let keyA: UInt8 = 0x60
     private static let keyB: UInt8 = 0x61
