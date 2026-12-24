@@ -2,6 +2,15 @@ name: Build Unsigned iOS IPA (SideStore)
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: "GitHub-hosted macOS runner label"
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - xcode-27
+          - macos-latest
   push:
     branches: [main]
     paths:
@@ -11,7 +20,7 @@ on:
 
 jobs:
   build-ipa:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
