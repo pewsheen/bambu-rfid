@@ -151,8 +151,8 @@ enum BambuRFID {
             dryingTempC: readU16LE(bytes, 96),
             dryingTimeH: readU16LE(bytes, 98),
             bedTempC: readU16LE(bytes, 102),
-            maxHotendC: readU16LE(bytes, 104),
             minHotendC: readU16LE(bytes, 106),
+            maxHotendC: readU16LE(bytes, 104),
             productionDate: readASCII(bytes, 192, 16)
         )
     }
