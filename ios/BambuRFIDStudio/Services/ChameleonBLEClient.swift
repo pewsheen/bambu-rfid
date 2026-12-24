@@ -664,10 +664,15 @@ final class ChameleonBLEClient: NSObject, ObservableObject {
 
 // MARK: - CBCentralManagerDelegate & CBPeripheralDelegate
 
+private struct MainQueueBox<Value>: @unchecked Sendable {
+    let value: Value
+}
+
 extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
+        let isPoweredOn = central.state == .poweredOn
         MainActor.assumeIsolated {
-            self.bluetoothReady = central.state == .poweredOn
+            self.bluetoothReady = isPoweredOn
         }
     }
 
@@ -677,9 +682,12 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
         advertisementData: [String: Any],
         rssi RSSI: NSNumber
     ) {
+        let id = peripheral.identifier
+        let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Chameleon Ultra"
+        let rssi = RSSI.intValue
+        let boxedPeripheral = MainQueueBox(value: peripheral)
         MainActor.assumeIsolated {
-            let name = peripheral.name ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? "Chameleon Ultra"
-            let item = DiscoveredChameleon(id: peripheral.identifier, peripheral: peripheral, name: name, rssi: RSSI.intValue)
+            let item = DiscoveredChameleon(id: id, peripheral: boxedPeripheral.value, name: name, rssi: rssi)
             if !self.discovered.contains(item) {
                 self.discovered.append(item)
             }
@@ -687,37 +695,39 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        let boxedPeripheral = MainQueueBox(value: peripheral)
         MainActor.assumeIsolated {
             self.log(.info, "BLE link opened. Discovering Nordic UART service…")
-            peripheral.discoverServices([Self.nusServiceUUID])
+            boxedPeripheral.value.discoverServices([Self.nusServiceUUID])
         }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
+        let errorMessage = error?.localizedDescription
         MainActor.assumeIsolated {
             self.cleanupConnection()
-            if let error {
-                self.log(.warn, "Disconnected: \(error.localizedDescription)")
+            if let errorMessage {
+                self.log(.warn, "Disconnected: \(errorMessage)")
             }
         }
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
-        MainActor.assumeIsolated {
-            guard let service = peripheral.services?.first(where: { $0.uuid == Self.nusServiceUUID }) else { return }
-            peripheral.discoverCharacteristics([Self.nusRxCharUUID, Self.nusTxCharUUID], for: service)
-        }
+        guard let service = peripheral.services?.first(where: { $0.uuid == Self.nusServiceUUID }) else { return }
+        peripheral.discoverCharacteristics([Self.nusRxCharUUID, Self.nusTxCharUUID], for: service)
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
+        guard let chars = service.characteristics else { return }
+        let boxedPeripheral = MainQueueBox(value: peripheral)
+        let boxedChars = MainQueueBox(value: chars)
         MainActor.assumeIsolated {
-            guard let chars = service.characteristics else { return }
-            for char in chars {
+            for char in boxedChars.value {
                 if char.uuid == Self.nusRxCharUUID {
                     self.rxChar = char
                 } else if char.uuid == Self.nusTxCharUUID {
                     self.txChar = char
-                    peripheral.setNotifyValue(true, for: char)
+                    boxedPeripheral.value.setNotifyValue(true, for: char)
                 }
             }
             if self.rxChar != nil && self.txChar != nil {
@@ -731,8 +741,8 @@ extension ChameleonBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     nonisolated func peripheral(_ peripheral: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard characteristic.uuid == Self.nusTxCharUUID, let data = characteristic.value else { return }
         MainActor.assumeIsolated {
-            guard characteristic.uuid == Self.nusTxCharUUID, let data = characteristic.value else { return }
             self.rxBuffer.append(data)
             self.drainRxBuffer()
         }
