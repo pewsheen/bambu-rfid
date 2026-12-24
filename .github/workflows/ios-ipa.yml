@@ -21,6 +21,7 @@ on:
 jobs:
   build-ipa:
     runs-on: ${{ inputs.runner || 'macos-26-intel' }}
+    timeout-minutes: 12
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -50,7 +51,10 @@ jobs:
             -scheme BambuRFIDStudio \
             -configuration Release \
             -sdk iphoneos \
+            -destination "generic/platform=iOS" \
             -derivedDataPath build \
+            -showBuildTimingSummary \
+            SWIFT_COMPILATION_MODE=singlefile \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
