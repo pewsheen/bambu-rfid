@@ -501,8 +501,8 @@ export function triggerFileDownload(data: Uint8Array | string, filename: string,
 
 /**
  * On mobile/iOS Safari, opens the native Share Sheet when file sharing is
- * supported so users can save directly to Files or send to Chameleon Ultra GUI.
- * Falls back to a standard browser download everywhere else.
+ * supported so users can save the file (e.g. Save to Files or AirDrop) before
+ * importing it into Chameleon Ultra GUI. Falls back to a browser download.
  */
 export async function shareOrDownloadFile(
   data: Uint8Array | string,

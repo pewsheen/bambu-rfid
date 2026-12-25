@@ -164,13 +164,14 @@ function parseDumpMeta(buf) {
 }
 
 function resolveLibraryDir() {
-  const arg = process.argv[2] || process.env.BAMBU_LIBRARY_PATH
+  const positionalArg = process.argv.slice(2).find((a) => !a.startsWith('-'))
+  const arg = positionalArg || process.env.BAMBU_LIBRARY_PATH
   if (arg && fs.existsSync(arg)) return { dir: path.resolve(arg), cleanup: false }
 
   const tmp = path.join(ROOT, '.cache-bambu-rfid-library')
   if (fs.existsSync(tmp)) {
     console.log(`Updating cached library clone at ${tmp}...`)
-    execSync('git pull --ff-only', { cwd: tmp, stdio: 'inherit' })
+    execSync('git fetch --depth 1 origin main && git reset --hard FETCH_HEAD', { cwd: tmp, stdio: 'inherit' })
   } else {
     console.log(`Cloning ${REPO_URL} into ${tmp}...`)
     execSync(`git clone --depth 1 ${REPO_URL} "${tmp}"`, { stdio: 'inherit' })
@@ -178,11 +179,36 @@ function resolveLibraryDir() {
   return { dir: tmp, cleanup: false }
 }
 
-function getCommitSha(dir) {
+function getCommitMeta(dir) {
   try {
-    return execSync('git rev-parse --short HEAD', { cwd: dir, encoding: 'utf8' }).trim()
+    const sha = execSync('git rev-parse --short=8 HEAD', { cwd: dir, encoding: 'utf8' }).trim()
+    const full = execSync('git rev-parse HEAD', { cwd: dir, encoding: 'utf8' }).trim()
+    const date = execSync('git show -s --format=%cI HEAD', { cwd: dir, encoding: 'utf8' }).trim()
+    return { sha, full, date }
   } catch {
-    return 'unknown'
+    return { sha: 'unknown', full: 'unknown', date: '' }
+  }
+}
+
+function checkUpstream() {
+  const catalogPath = path.join(OUT_DIR, 'catalog.json')
+  let localCommit = 'none'
+  let localDate = ''
+  if (fs.existsSync(catalogPath)) {
+    const existing = JSON.parse(fs.readFileSync(catalogPath, 'utf8'))
+    localCommit = existing.sourceCommit || 'none'
+    localDate = existing.sourceCommitDate || ''
+  }
+  const remoteOut = execSync(`git ls-remote ${REPO_URL} HEAD`, { encoding: 'utf8' }).trim()
+  const remoteFull = remoteOut.split(/\s+/)[0] || ''
+  const remoteShort = remoteFull.slice(0, 8)
+  const upToDate = Boolean(remoteFull && localCommit !== 'none' && remoteFull.startsWith(localCommit))
+  console.log(`Upstream: queengooborg/Bambu-Lab-RFID-Library`)
+  console.log(`  Local commit:   ${localCommit}${localDate ? ` (${localDate})` : ''}`)
+  console.log(`  Remote HEAD:    ${remoteShort} (${remoteFull})`)
+  console.log(`  Status:         ${upToDate ? 'UP TO DATE' : 'UPDATE AVAILABLE'}`)
+  if (!upToDate && process.argv.includes('--strict')) {
+    process.exit(1)
   }
 }
 
@@ -195,8 +221,13 @@ function slugify(str) {
 }
 
 function main() {
+  if (process.argv.includes('--check')) {
+    checkUpstream()
+    return
+  }
   const { dir: libDir } = resolveLibraryDir()
-  const sourceCommit = getCommitSha(libDir)
+  const commitMeta = getCommitMeta(libDir)
+  const sourceCommit = commitMeta.sha
   const files = walkDumps(libDir).sort()
 
   const rejected = {}
@@ -359,6 +390,7 @@ function main() {
     schemaVersion: 1,
     sourceRepo: 'queengooborg/Bambu-Lab-RFID-Library',
     sourceCommit,
+    ...(commitMeta.date ? { sourceCommitDate: commitMeta.date } : {}),
     generatedAt: new Date().toISOString(),
     stats: {
       totalSourceFiles: files.length,

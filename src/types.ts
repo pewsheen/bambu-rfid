@@ -57,6 +57,7 @@ export interface LibraryCatalog {
   schemaVersion: number
   sourceRepo: string
   sourceCommit: string
+  sourceCommitDate?: string
   generatedAt: string
   stats: LibraryStats
   categories: string[]

@@ -165,7 +165,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                     <span className="code-chip">Zero Expiration</span>
                   </div>
                   <div className="conn-desc">
-                    Safari blocks Web Bluetooth, so pick any filament below and tap <strong>Send to Chameleon GUI</strong> to save/share a ready-to-import <code>.json</code> card (with name &amp; color) into{' '}
+                    Safari blocks Web Bluetooth, so pick any filament below and tap <strong>Save for Chameleon GUI</strong> to save a ready-to-import <code>.json</code> card (with name &amp; color), then import it in{' '}
                     <a
                       href="https://apps.apple.com/app/chameleon-ultra-gui/id6462919364"
                       target="_blank"

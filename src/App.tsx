@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Loader2, PanelRightOpen, Search, Star, X } from 'lucide-react'
+import { ArrowUp, Loader2, PanelRightOpen, Search, Star, X } from 'lucide-react'
 import type {
   CustomDumpEntry,
   DeviceInfo,
@@ -28,6 +28,7 @@ import {
 import { detectPlatform } from './lib/platform'
 import { ConnectionBar } from './components/ConnectionBar'
 import { FilamentCard } from './components/FilamentCard'
+import { GuideView } from './components/GuideView'
 import { Header } from './components/Header'
 import { ImportCustomModal } from './components/ImportCustomModal'
 import { ScanModal } from './components/ScanModal'
@@ -186,12 +187,52 @@ export const App: React.FC = () => {
   const [scanResult, setScanResult] = useState<TagInspection | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   const addLog = useCallback((level: LogLevel, message: string) => {
     setLogs((prev) => [
       ...prev.slice(-150),
       { id: `${Date.now()}-${Math.random()}`, time: formatNowTime(), level, message },
     ])
+  }, [])
+
+  // Back-to-top visibility (shows after scrolling ~2x viewport height)
+  const libraryPaneRef = useRef<HTMLElement | null>(null)
+  const [showBackToTop, setShowBackToTop] = useState(false)
+
+  useEffect(() => {
+    if (guideOpen) {
+      setShowBackToTop(false)
+      return
+    }
+    const pane = libraryPaneRef.current
+    const update = () => {
+      const isSplit = window.matchMedia('(min-width: 781px)').matches
+      if (isSplit && pane) {
+        setShowBackToTop(pane.scrollTop >= pane.clientHeight * 2 && pane.clientHeight > 0)
+      } else {
+        setShowBackToTop(window.scrollY >= window.innerHeight * 2 && window.innerHeight > 0)
+      }
+    }
+    update()
+    pane?.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update, { passive: true })
+    return () => {
+      pane?.removeEventListener('scroll', update)
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [catalog, guideOpen])
+
+  const handleScrollToTop = useCallback(() => {
+    const pane = libraryPaneRef.current
+    if (pane && pane.scrollTop > 0) {
+      pane.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
   }, [])
 
   // Theme sync
@@ -525,8 +566,10 @@ export const App: React.FC = () => {
       const vi = match.variants.findIndex((v) => v.variantId === variantId || v.uids.some((u) => u.uid === uid))
       setVariantIndex(Math.max(0, vi))
       setUidIndex(0)
+      setGuideOpen(false)
       setWriterOpen(true)
     } else if (variantId) {
+      setGuideOpen(false)
       setSearch(variantId)
     }
   }
@@ -547,16 +590,35 @@ export const App: React.FC = () => {
         filamentCount={catalog?.stats.filamentCount ?? 0}
         variantCount={catalog?.stats.variantCount ?? 0}
         theme={theme}
-        writerOpen={writerOpen}
-        onToggleWriter={() => setWriterOpen((v) => !v)}
+        writerOpen={writerOpen && !guideOpen}
+        guideOpen={guideOpen}
+        onToggleGuide={() => setGuideOpen((v) => !v)}
+        onToggleWriter={() => {
+          if (guideOpen) {
+            setGuideOpen(false)
+            setWriterOpen(true)
+          } else {
+            setWriterOpen((v) => !v)
+          }
+        }}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenScan={() => setScanOpen(true)}
         onOpenImport={() => setImportOpen(true)}
-        onToggleConnFocus={() =>
-          document.getElementById('connection-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-        }
+        onToggleConnFocus={() => {
+          if (guideOpen) {
+            setGuideOpen(false)
+            window.requestAnimationFrame(() => {
+              document.getElementById('connection-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            })
+          } else {
+            document.getElementById('connection-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          }
+        }}
       />
 
+      {guideOpen ? (
+        <GuideView catalog={catalog} theme={theme} onBack={() => setGuideOpen(false)} />
+      ) : (
       <main
         ref={workspaceRef}
         className={`workspace ${writerOpen ? 'writer-open' : ''} ${isResizingSplit ? 'resizing' : ''}`}
@@ -566,7 +628,7 @@ export const App: React.FC = () => {
             : undefined
         }
       >
-        <section className="library-pane" aria-label="Filament RFID Library">
+        <section ref={libraryPaneRef} className="library-pane" aria-label="Filament RFID Library">
           <ConnectionBar
             device={device}
             connecting={connecting}
@@ -754,9 +816,16 @@ export const App: React.FC = () => {
               <span>
                 Showing <strong>{filteredFilaments.length}</strong> of {catalog.stats.filamentCount} filaments
               </span>
-              <span className="mono">
+              <a
+                className="mono commit-link"
+                href={`https://github.com/${catalog.sourceRepo}/commit/${catalog.sourceCommit}`}
+                target="_blank"
+                rel="noreferrer"
+                title={`View commit ${catalog.sourceCommit} on GitHub`}
+              >
                 {catalog.sourceRepo}@{catalog.sourceCommit}
-              </span>
+                {catalog.sourceCommitDate ? ` (${catalog.sourceCommitDate.slice(0, 10)})` : ''}
+              </a>
             </div>
           )}
 
@@ -897,8 +966,23 @@ export const App: React.FC = () => {
           onClose={() => setWriterOpen(false)}
         />
       </main>
+      )}
 
-      {!writerOpen && (customDump || selectedFilament) && (
+      {!guideOpen && showBackToTop && (
+        <button
+          id="btn-back-to-top"
+          type="button"
+          className="back-to-top-pill"
+          onClick={handleScrollToTop}
+          aria-label="Scroll back to top"
+          title="Back to top"
+        >
+          <ArrowUp size={15} />
+          <span>Top</span>
+        </button>
+      )}
+
+      {!guideOpen && !writerOpen && (customDump || selectedFilament) && (
         <button
           id="btn-expand-writer-pill"
           type="button"
@@ -938,6 +1022,7 @@ export const App: React.FC = () => {
           setCustomDump(entry)
           setProgress(null)
           addLog('success', `Imported custom dump: ${entry.name} (${entry.meta.uid}).`)
+          setGuideOpen(false)
           setWriterOpen(true)
         }}
       />

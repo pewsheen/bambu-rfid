@@ -1,0 +1,94 @@
+name: Sync Upstream Bambu RFID Library
+
+on:
+  schedule:
+    # Daily check at 04:17 UTC
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even if upstream HEAD matches local sourceCommit"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-library
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Check upstream Bambu-Lab-RFID-Library HEAD
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOCAL_SHA="$(node -e "const c = require('./public/library/catalog.json'); console.log(c.sourceCommit || '');")"
+          REMOTE_FULL="$(git ls-remote https://github.com/queengooborg/Bambu-Lab-RFID-Library.git HEAD | awk '{print $1}')"
+          REMOTE_SHORT="${REMOTE_FULL:0:8}"
+          echo "local=${LOCAL_SHA}" >> "$GITHUB_OUTPUT"
+          echo "remote_full=${REMOTE_FULL}" >> "$GITHUB_OUTPUT"
+          echo "remote_short=${REMOTE_SHORT}" >> "$GITHUB_OUTPUT"
+          echo "Local sourceCommit: ${LOCAL_SHA:-none}"
+          echo "Upstream HEAD:      ${REMOTE_SHORT} (${REMOTE_FULL})"
+          if [[ -n "$LOCAL_SHA" && "$REMOTE_FULL" == "$LOCAL_SHA"* && "${{ inputs.force }}" != "true" ]]; then
+            echo "needs_sync=false" >> "$GITHUB_OUTPUT"
+            echo "Already synced with queengooborg/Bambu-Lab-RFID-Library@${REMOTE_SHORT}."
+          else
+            echo "needs_sync=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.check.outputs.needs_sync == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Clone upstream library & rebuild public/library
+        if: steps.check.outputs.needs_sync == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          BEFORE_STATS="$(node -e "const c = require('./public/library/catalog.json'); console.log(c.stats.filamentCount + ' filaments / ' + c.stats.variantCount + ' variants / ' + c.stats.bundledUidCount + ' UIDs');")"
+          echo "BEFORE_STATS=${BEFORE_STATS}" >> "$GITHUB_ENV"
+          git clone --depth 1 https://github.com/queengooborg/Bambu-Lab-RFID-Library.git /tmp/Bambu-Lab-RFID-Library
+          node scripts/build-library.mjs /tmp/Bambu-Lab-RFID-Library
+          AFTER_STATS="$(node -e "const c = require('./public/library/catalog.json'); console.log(c.stats.filamentCount + ' filaments / ' + c.stats.variantCount + ' variants / ' + c.stats.bundledUidCount + ' UIDs');")"
+          echo "AFTER_STATS=${AFTER_STATS}" >> "$GITHUB_ENV"
+
+      - name: Install dependencies & verify library, tests, and PWA build
+        if: steps.check.outputs.needs_sync == 'true'
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - name: Commit & push updated library
+        if: steps.check.outputs.needs_sync == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- public/library/; then
+            echo "No changes in public/library/ after rebuild."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/library/catalog.json public/library/dumps.bin public/library/dumps-extra.bin
+          SHORT="${{ steps.check.outputs.remote_short }}"
+          PREV="${{ steps.check.outputs.local }}"
+          # Note: commits pushed with default GITHUB_TOKEN trigger Cloudflare Workers Builds via GitHub webhook.
+          git commit -m "chore(library): sync Bambu-Lab-RFID-Library@${SHORT}" \
+            -m "Upstream: https://github.com/queengooborg/Bambu-Lab-RFID-Library/compare/${PREV}...${SHORT}" \
+            -m "Before: ${BEFORE_STATS}" \
+            -m "After:  ${AFTER_STATS}"
+          git push origin HEAD:main

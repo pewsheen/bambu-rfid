@@ -9,7 +9,6 @@ import {
   Radio,
   RefreshCw,
   ScanLine,
-  Share,
   ShieldAlert,
   Star,
   Trash2,
@@ -179,7 +178,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
     })
     const outcome = await shareOrDownloadFile(json, filename, 'application/json', preferShare)
     if (outcome === 'shared') {
-      setCuguiStatus(`Shared ${filename} — import it in Chameleon Ultra GUI → Saved Cards → +.`)
+      setCuguiStatus(`Save ${filename} (e.g. to Files), then open Chameleon Ultra GUI → Saved Cards → + to import.`)
     } else if (outcome === 'downloaded') {
       setCuguiStatus(`Saved ${filename} — open Chameleon Ultra GUI → Saved Cards → + to import.`)
     }
@@ -456,8 +455,8 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                     disabled={!activeBytes || validationIssues.length > 0}
                     onClick={() => void handleExportCugui(true)}
                   >
-                    <Share size={16} />
-                    Send to Chameleon GUI (.json)
+                    <Download size={16} />
+                    Save for Chameleon GUI (.json)
                   </button>
 
                   {cuguiStatus && (
@@ -469,7 +468,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
 
                   <ol className="cugui-steps">
                     <li>
-                      Tap <strong>Send to Chameleon GUI</strong> and choose <strong>Save to Files</strong> (or share directly).
+                      Tap <strong>Save for Chameleon GUI</strong> and save the file (e.g. <strong>Save to Files</strong>).
                     </li>
                     <li>
                       Open{' '}
@@ -480,7 +479,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       >
                         <strong>Chameleon Ultra GUI</strong> <ExternalLink size={10} style={{ verticalAlign: 'middle' }} />
                       </a>{' '}
-                      → <strong>Saved Cards</strong> → <strong>+</strong> and pick the <code>.json</code> file. Name &amp; color load automatically.
+                      → <strong>Saved Cards</strong> → <strong>+</strong> and import the saved <code>.json</code> file. Name &amp; color load automatically.
                     </li>
                     <li>
                       Tap the card → <strong>Write to Tag</strong> (use <strong>FUID</strong> for Bambu AMS) or assign it to an <strong>Emulator Slot</strong>.
@@ -719,7 +718,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       onClick={() => void handleExportCugui(false)}
                       title="Native Chameleon Ultra GUI saved-card JSON (imports with name & color)"
                     >
-                      <Download size={12} /> Chameleon Ultra GUI (.json)
+                      <Download size={12} /> Save for Chameleon GUI (.json)
                     </button>
                   )}
                   <div className="export-grid">

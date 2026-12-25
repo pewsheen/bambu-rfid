@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "check-library": "node scripts/build-library.mjs --check",
     "sync-library": "node scripts/build-library.mjs"
   },
   "dependencies": {

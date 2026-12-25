@@ -4,6 +4,27 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { SpoolSwatch } from './SpoolSwatch'
 
+export type SpoolGuideViewMode = 'full' | 'cutaway' | 'core'
+export type SpoolGuideFocusTarget = 'hero' | 'inner-tag' | 'side' | 'core' | 'rim-warning'
+
+export interface SpoolGuideConfig {
+  /** Show realistic HF 13.56 MHz RFID tag inlays on the spool */
+  showTags: boolean
+  /** 1 = single side (front/+Z only), 2 = both opposite sides (+Z and -Z) */
+  tagCount?: 1 | 2
+  /** Physical tag diameter in mm (default 25; supports e.g. 18, 25, 30) */
+  tagDiameterMm?: number
+  /** Spool cutaway mode to clearly inspect the cardboard core & inner flange face */
+  viewMode?: SpoolGuideViewMode
+  /** Highlight optimal radial target ring (~52-60 mm) and red "don't stick" rim zone */
+  showZones?: boolean
+  /** Optional camera focus preset trigger — when nonce increments, smoothly lerp spool quaternion & zoomZ */
+  focusPreset?: {
+    target: SpoolGuideFocusTarget
+    nonce: number
+  }
+}
+
 export interface Spool3DProps {
   colors: string[]
   alpha?: number
@@ -15,14 +36,35 @@ export interface Spool3DProps {
   fullscreen?: boolean
   autoRotateDefault?: boolean
   onRequestFullscreen?: () => void
+  guide?: SpoolGuideConfig
 }
 
 interface DynamicRefs {
   filGroup: THREE.Group
   disposables: Array<{ dispose: () => void }>
+  filBody?: THREE.Mesh
+  filRingFront?: THREE.Mesh
+  filRingBack?: THREE.Mesh
+  tailMesh?: THREE.Mesh
+  labelFront?: THREE.Mesh
+  filMat?: THREE.MeshPhysicalMaterial
+  sideMat?: THREE.MeshPhysicalMaterial
+  tailMat?: THREE.MeshPhysicalMaterial
+  labelMat?: THREE.MeshStandardMaterial
+  baseOpacity: number
 }
 
-// Normalized real-world Bambu Lab Reusable Spool dimensions (200mm OD = outerR 1.0)
+interface GuideRefs {
+  guideGroup: THREE.Group
+  disposables: Array<{ dispose: () => void }>
+  frontFlange: THREE.Group
+  frontPlasticMat: THREE.MeshPhysicalMaterial
+  frontGridMat: THREE.MeshPhysicalMaterial
+  frontRibMat: THREE.MeshStandardMaterial
+  frontEmbossMat: THREE.MeshStandardMaterial
+}
+
+// Normalized real-world Bambu Lab Reusable Spool dimensions (200mm OD = outerR 1.0, so 1mm = 0.01 units)
 const OUTER_R = 1.0
 const BORE_R = 0.275 // 55mm center bore
 const COLLAR_OUTER_R = 0.456
@@ -40,6 +82,15 @@ const FIL_TURNS = 33 // ~56.2mm / 1.75mm strand diameter
 const ANCHOR_HOLE_X = 0.085
 const ANCHOR_HOLE_Y = 0.944
 const ANCHOR_HOLE_R = 0.021
+
+// Verified RFID tag placement coordinates (community-measured ~27.2mm from 55mm bore edge)
+const TAG_RADIUS = 0.547 // ~54.7mm radius from spool center
+const TAG_ANGLE = 0.0 // +X (3 o'clock), opposite the 9 o'clock side sticker
+const TAG_INNER_Z = FLANGE_INNER_Z - 0.004 // 0.286, clears ribs (0.292) & filament side ring (0.279)
+const ZONE_INNER_R = 0.52 // 52mm optimal radial band inner edge
+const ZONE_OUTER_R = 0.60 // 60mm optimal radial band outer edge
+const RIM_WARN_INNER_R = 0.945
+const RIM_WARN_OUTER_R = 0.998
 
 function classifyFinish(subtype = '', alpha = 255): {
   kind: 'silk' | 'matte' | 'cf' | 'sparkle' | 'translucent' | 'standard'
@@ -745,6 +796,269 @@ function createFlangeEmbossTexture(): {
 }
 
 /**
+ * Generates a realistic circular HF 13.56 MHz PET wet-inlay RFID sticker texture:
+ * frosted white disc, concentric copper-amber etched spiral coil traces, silver
+ * jumper bridge, central silicon IC chip, and subtle emerald accent border.
+ */
+function createRfidTagTexture(): THREE.CanvasTexture {
+  const size = 512
+  const cx = size / 2
+  const cy = size / 2
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+
+  // Clean frosted-white PET substrate filling the circular cylinder cap
+  const bg = ctx.createRadialGradient(cx - 48, cy - 52, 24, cx, cy, size * 0.5)
+  bg.addColorStop(0, '#ffffff')
+  bg.addColorStop(0.68, '#f1f5f3')
+  bg.addColorStop(1, '#dde5e1')
+  ctx.fillStyle = bg
+  ctx.fillRect(0, 0, size, size)
+
+  // Subtle concentric adhesive/substrate grain
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.04)'
+  ctx.lineWidth = 2
+  ctx.beginPath()
+  ctx.arc(cx, cy, size * 0.43, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // Crisp emerald perimeter accent ring so tag pops against brown cardboard & light-gray plastic
+  ctx.strokeStyle = '#10b981'
+  ctx.lineWidth = 10
+  ctx.beginPath()
+  ctx.arc(cx, cy, size * 0.478, 0, Math.PI * 2)
+  ctx.stroke()
+
+  ctx.strokeStyle = 'rgba(6, 95, 70, 0.35)'
+  ctx.lineWidth = 3
+  ctx.beginPath()
+  ctx.arc(cx, cy, size * 0.456, 0, Math.PI * 2)
+  ctx.stroke()
+
+  // Silver under-pass jumper bridge connecting outer coil turn across to center IC chip
+  ctx.save()
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = '#94a3b8'
+  ctx.lineWidth = 10
+  ctx.beginPath()
+  ctx.moveTo(cx + 12, cy - 4)
+  ctx.lineTo(cx + 210, cy - 4)
+  ctx.stroke()
+  ctx.strokeStyle = '#e2e8f0'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.moveTo(cx + 14, cy - 6)
+  ctx.lineTo(cx + 208, cy - 6)
+  ctx.stroke()
+  ctx.restore()
+
+  // Etched HF 13.56 MHz concentric copper-amber spiral antenna coil (7 tight turns)
+  const turns = 7
+  const outerR = size * 0.42
+  const innerR = size * 0.215
+  const steps = turns * 84
+
+  const drawSpiral = (color: string, width: number, offsetX = 0, offsetY = 0) => {
+    ctx.beginPath()
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const angle = t * turns * Math.PI * 2
+      const r = innerR + (outerR - innerR) * t
+      const x = cx + offsetX + Math.cos(angle) * r
+      const y = cy + offsetY + Math.sin(angle) * r
+      if (i === 0) ctx.moveTo(x, y)
+      else ctx.lineTo(x, y)
+    }
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
+    ctx.lineCap = 'round'
+    ctx.stroke()
+  }
+
+  // Slight dark etched shadow edge, rich copper trace, and subtle bright metallic highlight
+  drawSpiral('rgba(101, 56, 18, 0.35)', 10.5, 0.8, 1.2)
+  drawSpiral('#b86f2c', 8.5)
+  drawSpiral('#e6ad6e', 2.4, -0.7, -0.7)
+
+  // Inner copper lead-in trace to the silicon IC die
+  ctx.strokeStyle = '#b86f2c'
+  ctx.lineWidth = 7
+  ctx.beginPath()
+  ctx.moveTo(cx + innerR, cy + 4)
+  ctx.lineTo(cx + 28, cy + 4)
+  ctx.stroke()
+
+  // Outer return bond pad crossing the jumper trace
+  ctx.fillStyle = '#c87d36'
+  ctx.beginPath()
+  ctx.arc(cx + outerR - 2, cy - 4, 8, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#cbd5e1'
+  ctx.beginPath()
+  ctx.arc(cx + outerR - 2, cy - 4, 4, 0, Math.PI * 2)
+  ctx.fill()
+
+  // Center silicon IC chip bridge package
+  ctx.fillStyle = '#cbd5e1'
+  ctx.fillRect(cx - 32, cy - 16, 64, 32)
+  ctx.strokeStyle = '#64748b'
+  ctx.lineWidth = 2.5
+  ctx.strokeRect(cx - 32, cy - 16, 64, 32)
+
+  // Gold/silver side bond pads
+  ctx.fillStyle = '#d9934c'
+  ctx.fillRect(cx - 34, cy - 9, 12, 18)
+  ctx.fillRect(cx + 22, cy - 9, 12, 18)
+
+  // Dark epoxy IC silicon die
+  ctx.fillStyle = '#0f172a'
+  ctx.fillRect(cx - 17, cy - 13, 34, 26)
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.35)'
+  ctx.fillRect(cx - 13, cy - 9, 10, 4)
+
+  // Subtle HF micro label inside the blank core ring
+  ctx.fillStyle = '#0f766e'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '800 22px JetBrains Mono, ui-monospace, monospace'
+  ctx.fillText('HF 13.56', cx, cy + 56)
+  ctx.fillStyle = '#475569'
+  ctx.font = '700 17px Inter, -apple-system, sans-serif'
+  ctx.fillText('RFID INLAY', cx, cy - 56)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+/**
+ * Generates a dashed radial ring texture (transparent gaps, crisp solid dashes)
+ * for flat warning rings on the spool flange faces.
+ */
+function createRadialDashTexture(colorHex: string, dashes = 40): THREE.CanvasTexture {
+  const size = 512
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, size, size)
+
+  const cx = size / 2
+  const cy = size / 2
+  const step = (Math.PI * 2) / dashes
+
+  ctx.strokeStyle = colorHex
+  ctx.lineWidth = 42
+  for (let i = 0; i < dashes; i++) {
+    const a0 = i * step + step * 0.14
+    const a1 = i * step + step * 0.72
+    ctx.beginPath()
+    ctx.arc(cx, cy, size * 0.455, a0, a1)
+    ctx.stroke()
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+/**
+ * Generates a crisp repeating dashed red stripe texture for the outer cylindrical
+ * spool rim where AMS drive rollers contact the spool.
+ */
+function createRimWrapDashTexture(): THREE.CanvasTexture {
+  const w = 512
+  const h = 64
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, w, h)
+
+  // Translucent red tint across the rim band with crisp diagonal hazard dashes
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.34)'
+  ctx.fillRect(0, 0, w, h)
+
+  ctx.fillStyle = 'rgba(239, 68, 68, 0.92)'
+  const period = 32
+  for (let x = -h; x < w + h; x += period) {
+    ctx.beginPath()
+    ctx.moveTo(x, h)
+    ctx.lineTo(x + 14, h)
+    ctx.lineTo(x + 14 + 26, 0)
+    ctx.lineTo(x + 26, 0)
+    ctx.closePath()
+    ctx.fill()
+  }
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.wrapS = THREE.RepeatWrapping
+  tex.wrapT = THREE.ClampToEdgeWrapping
+  tex.repeat.set(8, 1)
+  tex.anisotropy = 4
+  return tex
+}
+
+/**
+ * Generates a compact crisp pill badge for the radial bore-to-tag caliper bar.
+ */
+function createDimensionBadgeTexture(label: string): THREE.CanvasTexture {
+  const w = 256
+  const h = 68
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')!
+  ctx.clearRect(0, 0, w, h)
+
+  const pad = 6
+  const r = 20
+  ctx.fillStyle = 'rgba(6, 78, 59, 0.94)'
+  ctx.strokeStyle = '#34d399'
+  ctx.lineWidth = 4
+  ctx.beginPath()
+  ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r)
+  ctx.fill()
+  ctx.stroke()
+
+  ctx.fillStyle = '#ecfdf5'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.font = '800 30px JetBrains Mono, ui-monospace, monospace'
+  ctx.fillText(label, w / 2, h / 2 + 1)
+
+  const tex = new THREE.CanvasTexture(canvas)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.anisotropy = 4
+  return tex
+}
+
+function getFocusPresetPose(
+  target: SpoolGuideFocusTarget,
+  baseZ: number,
+): { euler: THREE.Euler; zoomZ: number } {
+  switch (target) {
+    case 'inner-tag':
+      return { euler: new THREE.Euler(0.18, -0.42, 0.0, 'YXZ'), zoomZ: 2.75 }
+    case 'side':
+      return { euler: new THREE.Euler(0.06, -Math.PI / 2 + 0.22, 0.0, 'YXZ'), zoomZ: 3.8 }
+    case 'core':
+      return { euler: new THREE.Euler(0.05, -0.08, 0.0, 'YXZ'), zoomZ: 3.6 }
+    case 'rim-warning':
+      return { euler: new THREE.Euler(0.55, -0.95, 0.1, 'YXZ'), zoomZ: 3.9 }
+    case 'hero':
+    default:
+      return { euler: new THREE.Euler(0.24, -0.58, 0.04, 'YXZ'), zoomZ: baseZ }
+  }
+}
+
+
+/**
  * Builds the dense orthogonal rounded-square perforation grid across the flange
  * annulus with true 3D hole-wall depth AND raised orthogonal waffle ribs on the
  * inner face (facing the filament), matching the real Bambu Lab spool photo.
@@ -1170,6 +1484,89 @@ function buildFlangeHalf(
   return half
 }
 
+function setMatOpacityState(
+  mat: THREE.Material & { opacity: number; transparent: boolean; depthWrite: boolean },
+  opacity: number,
+  transparent: boolean,
+  depthWrite: boolean,
+) {
+  const needsRecompile = mat.transparent !== transparent
+  mat.opacity = opacity
+  mat.transparent = transparent
+  mat.depthWrite = depthWrite
+  if (needsRecompile) mat.needsUpdate = true
+}
+
+function applySpoolViewMode(
+  dyn: DynamicRefs | null,
+  gr: GuideRefs | null,
+  mode: SpoolGuideViewMode,
+) {
+  if (gr) {
+    if (mode === 'full') {
+      setMatOpacityState(gr.frontPlasticMat, 1, false, true)
+      setMatOpacityState(gr.frontGridMat, 1, false, true)
+      setMatOpacityState(gr.frontRibMat, 1, false, true)
+      setMatOpacityState(gr.frontEmbossMat, 1, true, false)
+      gr.frontFlange.children.forEach((child) => {
+        child.renderOrder = 0
+      })
+    } else {
+      const flangeOpacity = mode === 'core' ? 0.14 : 0.2
+      setMatOpacityState(gr.frontPlasticMat, flangeOpacity, true, false)
+      setMatOpacityState(gr.frontGridMat, flangeOpacity, true, false)
+      setMatOpacityState(gr.frontRibMat, flangeOpacity, true, false)
+      setMatOpacityState(gr.frontEmbossMat, flangeOpacity, true, false)
+      gr.frontFlange.children.forEach((child) => {
+        child.renderOrder = 5
+      })
+    }
+  }
+
+  if (dyn) {
+    const showFil = mode !== 'core'
+    if (dyn.filBody) {
+      dyn.filBody.visible = showFil
+      dyn.filBody.renderOrder = mode === 'cutaway' ? 1 : 0
+    }
+    if (dyn.filRingFront) {
+      dyn.filRingFront.visible = showFil
+      dyn.filRingFront.renderOrder = mode === 'cutaway' ? 1 : 0
+    }
+    if (dyn.filRingBack) {
+      dyn.filRingBack.visible = showFil
+      dyn.filRingBack.renderOrder = mode === 'cutaway' ? 1 : 0
+    }
+    if (dyn.tailMesh) {
+      dyn.tailMesh.visible = showFil
+      dyn.tailMesh.renderOrder = mode === 'cutaway' ? 1 : 0
+    }
+
+    if (mode === 'full') {
+      const filTrans = dyn.baseOpacity < 1
+      if (dyn.filMat) setMatOpacityState(dyn.filMat, dyn.baseOpacity, filTrans, true)
+      if (dyn.sideMat) setMatOpacityState(dyn.sideMat, dyn.baseOpacity, filTrans, true)
+      if (dyn.tailMat) setMatOpacityState(dyn.tailMat, dyn.baseOpacity, filTrans, true)
+      if (dyn.labelFront) {
+        dyn.labelFront.visible = true
+        dyn.labelFront.renderOrder = 0
+      }
+      if (dyn.labelMat) setMatOpacityState(dyn.labelMat, 1, false, true)
+    } else if (mode === 'cutaway') {
+      if (dyn.filMat) setMatOpacityState(dyn.filMat, 0.2, true, false)
+      if (dyn.sideMat) setMatOpacityState(dyn.sideMat, 0.2, true, false)
+      if (dyn.tailMat) setMatOpacityState(dyn.tailMat, 0.2, true, false)
+      if (dyn.labelFront) {
+        dyn.labelFront.visible = true
+        dyn.labelFront.renderOrder = 6
+      }
+      if (dyn.labelMat) setMatOpacityState(dyn.labelMat, 0.35, true, false)
+    } else {
+      if (dyn.labelFront) dyn.labelFront.visible = false
+    }
+  }
+}
+
 export const Spool3D: React.FC<Spool3DProps> = ({
   colors,
   alpha = 255,
@@ -1181,17 +1578,51 @@ export const Spool3D: React.FC<Spool3DProps> = ({
   fullscreen = false,
   autoRotateDefault = true,
   onRequestFullscreen,
+  guide,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null)
   const dynamicRef = useRef<DynamicRefs | null>(null)
+  const guideRef = useRef<GuideRefs | null>(null)
   const [webglFailed, setWebglFailed] = useState(false)
   const [autoRotate, setAutoRotate] = useState(autoRotateDefault)
   const autoRotateRef = useRef(autoRotateDefault)
   const resetFnRef = useRef<(() => void) | null>(null)
+  const focusFnRef = useRef<((target: SpoolGuideFocusTarget) => void) | null>(null)
+  const resizeFnRef = useRef<(() => void) | null>(null)
+  const heightRef = useRef(height)
+  const lastFocusNonceRef = useRef<number | undefined>(undefined)
+
+  // Extract primitive guide fields so inline object literals don't thrash textures/effects
+  const hasGuide = Boolean(guide)
+  const showTags = guide?.showTags ?? false
+  const tagCount: 1 | 2 = guide?.tagCount === 1 ? 1 : 2
+  const rawTagDia = guide?.tagDiameterMm ?? 25
+  const tagDiameterMm = Number.isFinite(rawTagDia) ? Math.max(14, Math.min(36, rawTagDia)) : 25
+  const viewMode: SpoolGuideViewMode = guide?.viewMode ?? 'full'
+  const showZones = guide?.showZones ?? false
+  const focusTarget = guide?.focusPreset?.target
+  const focusNonce = guide?.focusPreset?.nonce
+
+  const effectiveViewMode: SpoolGuideViewMode = hasGuide ? viewMode : 'full'
+  const guideEnabledRef = useRef(hasGuide)
+  const viewModeRef = useRef<SpoolGuideViewMode>(effectiveViewMode)
 
   useEffect(() => {
     autoRotateRef.current = autoRotate
   }, [autoRotate])
+
+  useEffect(() => {
+    guideEnabledRef.current = hasGuide
+  }, [hasGuide])
+
+  useEffect(() => {
+    viewModeRef.current = effectiveViewMode
+  }, [effectiveViewMode])
+
+  useEffect(() => {
+    heightRef.current = height
+    resizeFnRef.current?.()
+  }, [height])
 
   const colorKey = colors.join(',')
 
@@ -1221,7 +1652,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     dom.addEventListener('webglcontextlost', onContextLost, false)
 
     const width = Math.max(120, container.clientWidth)
-    const initialHeight = fullscreen ? Math.max(240, container.clientHeight) : height
+    const initialHeight = fullscreen ? Math.max(240, container.clientHeight) : heightRef.current
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     renderer.setPixelRatio(dpr)
     renderer.setSize(width, initialHeight)
@@ -1244,9 +1675,11 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     roomEnv.dispose()
 
     const camera = new THREE.PerspectiveCamera(34, width / initialHeight, 0.1, 100)
-    // At fov=34, z=3.85 gives half-height 1.18 (> outerR 1.0) for clean unclipped framing
+    // At fov=34, z=3.85 gives half-height 1.18 (> outerR 1.0) for clean unclipped framing;
+    // on near-square mobile canvases (aspect < 1.18) pull slightly further back for hint clearance.
     const baseZ = fullscreen ? 3.85 : 3.95
-    camera.position.set(0, 0, baseZ)
+    const getBaseZForAspect = (aspect: number) => (aspect < 1.18 ? Math.max(baseZ, 4.45) : baseZ)
+    camera.position.set(0, 0, getBaseZForAspect(camera.aspect))
 
     // Balanced studio lighting paired with RoomEnvironment (avoids blown-out white spool highlights)
     const hemi = new THREE.HemisphereLight(0xf6f8fb, 0x3b434b, 0.28)
@@ -1309,19 +1742,45 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       polygonOffsetFactor: -1,
     })
 
+    // Cloned front-flange materials so cutaway/core modes fade ONLY +Z while keeping backFlange solid
+    const frontPlasticMat = plasticMat.clone()
+    const frontGridMat = gridMat.clone()
+    const frontRibMat = ribMat.clone()
+    const frontEmbossMat = embossMat.clone()
+
     const { gridGeo, ribsGeo } = buildPerforatedFlangeGridGeometry()
     const rimGeo = buildOuterRimGeometry()
     const beadGeo = buildOuterBeadGeometry()
     const collarGeo = buildInnerCollarGeometry()
     const embossGeo = new THREE.PlaneGeometry(OUTER_R * 1.98, OUTER_R * 1.98)
 
-    const sharedFlange = { rimGeo, beadGeo, gridGeo, ribsGeo, collarGeo, embossGeo, plasticMat, gridMat, ribMat, embossMat }
-
-    const frontFlange = buildFlangeHalf(sharedFlange)
+    const frontFlange = buildFlangeHalf({
+      rimGeo,
+      beadGeo,
+      gridGeo,
+      ribsGeo,
+      collarGeo,
+      embossGeo,
+      plasticMat: frontPlasticMat,
+      gridMat: frontGridMat,
+      ribMat: frontRibMat,
+      embossMat: frontEmbossMat,
+    })
     frontFlange.position.z = FLANGE_CENTER_Z
     spool.add(frontFlange)
 
-    const backFlange = buildFlangeHalf(sharedFlange)
+    const backFlange = buildFlangeHalf({
+      rimGeo,
+      beadGeo,
+      gridGeo,
+      ribsGeo,
+      collarGeo,
+      embossGeo,
+      plasticMat,
+      gridMat,
+      ribMat,
+      embossMat,
+    })
     backFlange.rotation.y = Math.PI
     backFlange.position.z = -FLANGE_CENTER_Z
     spool.add(backFlange)
@@ -1363,7 +1822,20 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     // Dynamic child group swapped cheaply when switching filaments
     const filGroup = new THREE.Group()
     spool.add(filGroup)
-    dynamicRef.current = { filGroup, disposables: [] }
+    dynamicRef.current = { filGroup, disposables: [], baseOpacity: 1 }
+
+    // Dynamic guide overlay group (RFID tags, radial target band, rim warning ring)
+    const guideGroup = new THREE.Group()
+    spool.add(guideGroup)
+    guideRef.current = {
+      guideGroup,
+      disposables: [],
+      frontFlange,
+      frontPlasticMat,
+      frontGridMat,
+      frontRibMat,
+      frontEmbossMat,
+    }
 
     // Unrestricted quaternion free-orbit controls (360° / 720°+ with zero gimbal lock)
     const pointers = new Map<number, { x: number; y: number }>()
@@ -1371,7 +1843,10 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     let dragging = false
     let velX = 0
     let velY = 0
-    let zoomZ = baseZ
+    let zoomZ = getBaseZForAspect(camera.aspect)
+    let focusActive = false
+    const targetQuat = new THREE.Quaternion()
+    let targetZoomZ = baseZ
     const qX = new THREE.Quaternion()
     const qY = new THREE.Quaternion()
     const axisX = new THREE.Vector3(1, 0, 0)
@@ -1380,6 +1855,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     const onPointerDown = (e: PointerEvent) => {
       dom.setPointerCapture(e.pointerId)
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      focusActive = false
       if (pointers.size === 1) {
         dragging = true
         velX = 0
@@ -1397,6 +1873,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
 
       if (pointers.size === 2) {
+        focusActive = false
         const pts = [...pointers.values()]
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)
         if (lastPinchDist > 0) {
@@ -1428,21 +1905,32 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     }
 
     const onWheel = (e: WheelEvent) => {
-      if (!fullscreen) return
+      if (!fullscreen && !guideEnabledRef.current) return
       e.preventDefault()
+      focusActive = false
       zoomZ = Math.max(1.65, Math.min(5.2, zoomZ + e.deltaY * 0.0025))
       camera.position.z = zoomZ
     }
 
     const onDoubleClick = () => {
+      focusActive = false
       spool.quaternion.copy(initialQuat)
-      zoomZ = baseZ
+      zoomZ = getBaseZForAspect(camera.aspect)
       camera.position.z = zoomZ
       velX = 0
       velY = 0
     }
 
     resetFnRef.current = onDoubleClick
+    focusFnRef.current = (target: SpoolGuideFocusTarget) => {
+      const effBaseZ = getBaseZForAspect(camera.aspect)
+      const pose = getFocusPresetPose(target, effBaseZ)
+      targetQuat.setFromEuler(pose.euler)
+      targetZoomZ = Math.max(1.65, Math.min(5.2, pose.zoomZ))
+      velX = 0
+      velY = 0
+      focusActive = true
+    }
 
     dom.addEventListener('pointerdown', onPointerDown)
     dom.addEventListener('pointermove', onPointerMove)
@@ -1451,20 +1939,40 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     dom.addEventListener('wheel', onWheel, { passive: false })
     dom.addEventListener('dblclick', onDoubleClick)
 
-    const ro = new ResizeObserver(() => {
+    const syncSize = () => {
       const nw = Math.max(120, container.clientWidth)
-      const nh = fullscreen ? Math.max(240, container.clientHeight) : height
+      const nh = fullscreen ? Math.max(240, container.clientHeight) : heightRef.current
+      const prevEff = getBaseZForAspect(camera.aspect)
       renderer.setSize(nw, nh)
       camera.aspect = nw / nh
       camera.updateProjectionMatrix()
-    })
+      const nextEff = getBaseZForAspect(camera.aspect)
+      // If user was at default framing, gently adapt distance across desktop/mobile resize
+      if (!focusActive && Math.abs(zoomZ - prevEff) < 0.05) {
+        zoomZ = nextEff
+        camera.position.z = zoomZ
+      }
+    }
+    resizeFnRef.current = syncSize
+
+    const ro = new ResizeObserver(syncSize)
     ro.observe(container)
 
     let rafId = 0
     const tick = () => {
       rafId = requestAnimationFrame(tick)
       if (!dragging) {
-        if (Math.abs(velX) > 0.00015 || Math.abs(velY) > 0.00015) {
+        if (focusActive) {
+          spool.quaternion.slerp(targetQuat, 0.12)
+          zoomZ += (targetZoomZ - zoomZ) * 0.12
+          camera.position.z = zoomZ
+          if (spool.quaternion.angleTo(targetQuat) < 0.003 && Math.abs(targetZoomZ - zoomZ) < 0.005) {
+            spool.quaternion.copy(targetQuat)
+            zoomZ = targetZoomZ
+            camera.position.z = zoomZ
+            focusActive = false
+          }
+        } else if (Math.abs(velX) > 0.00015 || Math.abs(velY) > 0.00015) {
           qY.setFromAxisAngle(axisY, velY)
           qX.setFromAxisAngle(axisX, velX)
           spool.quaternion.premultiply(qY).premultiply(qX)
@@ -1482,6 +1990,9 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     return () => {
       cancelAnimationFrame(rafId)
       ro.disconnect()
+      resetFnRef.current = null
+      focusFnRef.current = null
+      resizeFnRef.current = null
       dom.removeEventListener('webglcontextlost', onContextLost)
       dom.removeEventListener('pointerdown', onPointerDown)
       dom.removeEventListener('pointermove', onPointerMove)
@@ -1493,6 +2004,10 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       if (dynamicRef.current) {
         dynamicRef.current.disposables.forEach((d) => d.dispose())
         dynamicRef.current = null
+      }
+      if (guideRef.current) {
+        guideRef.current.disposables.forEach((d) => d.dispose())
+        guideRef.current = null
       }
       gridGeo.dispose()
       ribsGeo.dispose()
@@ -1514,13 +2029,17 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       gridMat.dispose()
       ribMat.dispose()
       embossMat.dispose()
+      frontPlasticMat.dispose()
+      frontGridMat.dispose()
+      frontRibMat.dispose()
+      frontEmbossMat.dispose()
       seamMat.dispose()
       coreMat.dispose()
       envTarget.dispose()
       pmrem.dispose()
       renderer.dispose()
     }
-  }, [fullscreen, height])
+  }, [fullscreen])
 
   // 2. Swap wound filament helical geometry, side coils, tucked tail & side label when filament changes
   useEffect(() => {
@@ -1553,7 +2072,8 @@ export const Spool3D: React.FC<Spool3DProps> = ({
 
     // True 3D helical wound filament body
     const filOuterGeo = buildHelicalFilamentGeometry(filOuterR)
-    dyn.filGroup.add(new THREE.Mesh(filOuterGeo, filMat))
+    const filBody = new THREE.Mesh(filOuterGeo, filMat)
+    dyn.filGroup.add(filBody)
 
     // Spiral side-face coils visible through every flange grid hole
     const { map: sideMap, normalMap: sideNormal } = createSideCoilTextures(colors, finish, filOuterR)
@@ -1620,6 +2140,17 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     labelFront.position.set(-0.675, 0, FLANGE_OUTER_Z + 0.0018)
     dyn.filGroup.add(labelFront)
 
+    dyn.filBody = filBody
+    dyn.filRingFront = filRingFront
+    dyn.filRingBack = filRingBack
+    dyn.tailMesh = tailMesh
+    dyn.labelFront = labelFront
+    dyn.filMat = filMat
+    dyn.sideMat = sideMat
+    dyn.tailMat = tailMat
+    dyn.labelMat = labelMat
+    dyn.baseOpacity = finish.opacity
+
     dyn.disposables.push(
       filMap,
       filNormal,
@@ -1636,7 +2167,314 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       labelTex,
       labelMat,
     )
+
+    // Preserve active cutaway/core visualization if filament changes mid-guide
+    applySpoolViewMode(dyn, guideRef.current, viewModeRef.current)
   }, [colorKey, alpha, subtype, materialLabel, variantId, weightGrams])
+
+  // 3. Dynamically build/update RFID tag placement guide overlays & cutaway state without recreating renderer
+  useEffect(() => {
+    const gr = guideRef.current
+    if (!gr) return
+
+    while (gr.guideGroup.children.length > 0) {
+      gr.guideGroup.remove(gr.guideGroup.children[0])
+    }
+    gr.disposables.forEach((d) => d.dispose())
+    gr.disposables = []
+
+    applySpoolViewMode(dynamicRef.current, gr, hasGuide ? viewMode : 'full')
+
+    if (!hasGuide) return
+
+    const tagR = (tagDiameterMm / 2) * 0.01
+    const tagX = Math.cos(TAG_ANGLE) * TAG_RADIUS
+    const tagY = Math.sin(TAG_ANGLE) * TAG_RADIUS
+
+    // Realistic circular HF 13.56 MHz RFID wet-inlay stickers on inner flange face(s)
+    if (showTags) {
+      const tagTex = createRfidTagTexture()
+      const tagFaceMat = new THREE.MeshStandardMaterial({
+        map: tagTex,
+        roughness: 0.34,
+        metalness: 0.22,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: tagTex,
+        emissiveIntensity: 0.22,
+        envMapIntensity: 0.55,
+      })
+      const tagEdgeMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        roughness: 0.52,
+        metalness: 0.08,
+      })
+      const tagGeo = new THREE.CylinderGeometry(tagR, tagR, 0.0032, 48)
+      tagGeo.rotateX(Math.PI / 2)
+
+      const frontTag = new THREE.Mesh(tagGeo, [tagEdgeMat, tagFaceMat, tagFaceMat])
+      frontTag.position.set(tagX, tagY, TAG_INNER_Z)
+      frontTag.renderOrder = 3
+      gr.guideGroup.add(frontTag)
+
+      if (tagCount === 2) {
+        const backTag = new THREE.Mesh(tagGeo, [tagEdgeMat, tagFaceMat, tagFaceMat])
+        backTag.rotation.y = Math.PI
+        backTag.position.set(tagX, tagY, -TAG_INNER_Z)
+        backTag.renderOrder = 3
+        gr.guideGroup.add(backTag)
+      }
+
+      gr.disposables.push(tagTex, tagFaceMat, tagEdgeMat, tagGeo)
+
+      // In closed 'full' mode, render a subtle emerald halo ring on the outer face so the hidden tag location reads clearly
+      if (viewMode === 'full' && showZones) {
+        const haloRingGeo = new THREE.RingGeometry(tagR * 0.92, tagR * 1.18, 48)
+        const haloRingMat = new THREE.MeshBasicMaterial({
+          color: 0x10b981,
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+        })
+        const haloDiscGeo = new THREE.CircleGeometry(tagR * 0.92, 48)
+        const haloDiscMat = new THREE.MeshBasicMaterial({
+          color: 0x10b981,
+          transparent: true,
+          opacity: 0.16,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        })
+
+        const frontHalo = new THREE.Mesh(haloRingGeo, haloRingMat)
+        frontHalo.position.set(tagX, tagY, FLANGE_OUTER_Z + 0.0045)
+        frontHalo.renderOrder = 4
+        gr.guideGroup.add(frontHalo)
+
+        const frontDisc = new THREE.Mesh(haloDiscGeo, haloDiscMat)
+        frontDisc.position.set(tagX, tagY, FLANGE_OUTER_Z + 0.0042)
+        frontDisc.renderOrder = 4
+        gr.guideGroup.add(frontDisc)
+
+        if (tagCount === 2) {
+          const backHalo = new THREE.Mesh(haloRingGeo, haloRingMat)
+          backHalo.rotation.y = Math.PI
+          backHalo.position.set(tagX, tagY, -(FLANGE_OUTER_Z + 0.0045))
+          backHalo.renderOrder = 4
+          gr.guideGroup.add(backHalo)
+
+          const backDisc = new THREE.Mesh(haloDiscGeo, haloDiscMat)
+          backDisc.rotation.y = Math.PI
+          backDisc.position.set(tagX, tagY, -(FLANGE_OUTER_Z + 0.0042))
+          backDisc.renderOrder = 4
+          gr.guideGroup.add(backDisc)
+        }
+
+        gr.disposables.push(haloRingGeo, haloRingMat, haloDiscGeo, haloDiscMat)
+      }
+    }
+
+    // Optimal ~52-60mm radial target zone, 27.2mm bore-to-center caliper bar, and red outer-rim warning bands
+    if (showZones) {
+      const zoneBandGeo = new THREE.RingGeometry(ZONE_INNER_R, ZONE_OUTER_R, 72)
+      const zoneBandMat = new THREE.MeshBasicMaterial({
+        color: 0x10b981,
+        transparent: true,
+        opacity: viewMode === 'full' ? 0.24 : 0.34,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+      })
+      const zoneInEdgeGeo = new THREE.RingGeometry(ZONE_INNER_R - 0.003, ZONE_INNER_R + 0.003, 72)
+      const zoneOutEdgeGeo = new THREE.RingGeometry(ZONE_OUTER_R - 0.003, ZONE_OUTER_R + 0.003, 72)
+      const zoneEdgeMat = new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.85,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      })
+
+      const frontZoneZ = TAG_INNER_Z - 0.0022
+      for (const [geo, mat] of [
+        [zoneBandGeo, zoneBandMat],
+        [zoneInEdgeGeo, zoneEdgeMat],
+        [zoneOutEdgeGeo, zoneEdgeMat],
+      ] as const) {
+        const fMesh = new THREE.Mesh(geo, mat)
+        fMesh.position.z = frontZoneZ
+        fMesh.renderOrder = 2
+        gr.guideGroup.add(fMesh)
+
+        if (tagCount === 2) {
+          const bMesh = new THREE.Mesh(geo, mat)
+          bMesh.rotation.y = Math.PI
+          bMesh.position.z = -frontZoneZ
+          bMesh.renderOrder = 2
+          gr.guideGroup.add(bMesh)
+        }
+      }
+
+      // Radial dimension marker bar from bore edge (x = 0.275) to tag center (x = 0.547)
+      // Positioned clear of the inner collar lip (0.272) in cutaway/core and on outer face in full mode
+      const barZ = viewMode === 'full' ? FLANGE_OUTER_Z + 0.0075 : 0.264
+      const barY = -(tagR + 0.042)
+      const barLen = TAG_RADIUS - BORE_R
+      const barCenterX = (BORE_R + TAG_RADIUS) / 2
+
+      const dimMat = new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.95,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+      const barGeo = new THREE.PlaneGeometry(barLen, 0.008)
+      const barMesh = new THREE.Mesh(barGeo, dimMat)
+      barMesh.position.set(barCenterX, barY, barZ)
+      barMesh.renderOrder = 7
+      gr.guideGroup.add(barMesh)
+
+      const leftTickH = Math.abs(barY) + 0.016
+      const leftTickGeo = new THREE.PlaneGeometry(0.007, leftTickH)
+      const leftTick = new THREE.Mesh(leftTickGeo, dimMat)
+      leftTick.position.set(BORE_R, barY / 2, barZ)
+      leftTick.renderOrder = 7
+      gr.guideGroup.add(leftTick)
+
+      const rightTickH = showTags ? 0.056 : Math.abs(barY) + 0.016
+      const rightTickGeo = new THREE.PlaneGeometry(0.007, rightTickH)
+      const rightTick = new THREE.Mesh(rightTickGeo, dimMat)
+      rightTick.position.set(TAG_RADIUS, showTags ? barY + rightTickH / 2 - 0.012 : barY / 2, barZ)
+      rightTick.renderOrder = 7
+      gr.guideGroup.add(rightTick)
+
+      const badgeTex = createDimensionBadgeTexture('27.2 mm')
+      const badgeGeo = new THREE.PlaneGeometry(0.22, 0.058)
+      const badgeMat = new THREE.MeshBasicMaterial({
+        map: badgeTex,
+        transparent: true,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+      const badgeMesh = new THREE.Mesh(badgeGeo, badgeMat)
+      badgeMesh.position.set(barCenterX, barY - 0.048, barZ + 0.002)
+      badgeMesh.renderOrder = 8
+      gr.guideGroup.add(badgeMesh)
+
+      // Red "DO NOT attach on outer rim" hazard wrap bands around both AMS-driven outer flange rims
+      const rimWrapTex = createRimWrapDashTexture()
+      const rimWrapGeo = new THREE.CylinderGeometry(OUTER_R + 0.009, OUTER_R + 0.009, FLANGE_DEPTH * 0.92, 96, 1, true)
+      rimWrapGeo.rotateX(Math.PI / 2)
+      const rimWrapMat = new THREE.MeshBasicMaterial({
+        map: rimWrapTex,
+        transparent: true,
+        opacity: 0.86,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+
+      const frontRimWrap = new THREE.Mesh(rimWrapGeo, rimWrapMat)
+      frontRimWrap.position.z = FLANGE_CENTER_Z
+      frontRimWrap.renderOrder = 6
+      gr.guideGroup.add(frontRimWrap)
+
+      const backRimWrap = new THREE.Mesh(rimWrapGeo, rimWrapMat)
+      backRimWrap.position.z = -FLANGE_CENTER_Z
+      backRimWrap.renderOrder = 6
+      gr.guideGroup.add(backRimWrap)
+
+      // Dashed red outer-rim warning rings on both outer flange faces
+      const rimDashTex = createRadialDashTexture('#ef4444', 36)
+      const rimRingGeo = new THREE.RingGeometry(RIM_WARN_INNER_R, RIM_WARN_OUTER_R, 96)
+      const rrPos = rimRingGeo.attributes.position
+      const rrUv = rimRingGeo.attributes.uv
+      for (let i = 0; i < rrPos.count; i++) {
+        rrUv.setXY(
+          i,
+          (rrPos.getX(i) / RIM_WARN_OUTER_R) * 0.5 + 0.5,
+          (rrPos.getY(i) / RIM_WARN_OUTER_R) * 0.5 + 0.5,
+        )
+      }
+      rrUv.needsUpdate = true
+
+      const rimRingMat = new THREE.MeshBasicMaterial({
+        map: rimDashTex,
+        transparent: true,
+        opacity: 0.88,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      })
+
+      const frontRimRing = new THREE.Mesh(rimRingGeo, rimRingMat)
+      frontRimRing.position.z = FLANGE_OUTER_Z + 0.0055
+      frontRimRing.renderOrder = 6
+      gr.guideGroup.add(frontRimRing)
+
+      const backRimRing = new THREE.Mesh(rimRingGeo, rimRingMat)
+      backRimRing.rotation.y = Math.PI
+      backRimRing.position.z = -(FLANGE_OUTER_Z + 0.0055)
+      backRimRing.renderOrder = 6
+      gr.guideGroup.add(backRimRing)
+
+      const rimTorusGeo = new THREE.TorusGeometry(OUTER_R + 0.008, 0.006, 8, 96)
+      const rimTorusMat = new THREE.MeshBasicMaterial({
+        color: 0xef4444,
+        transparent: true,
+        opacity: 0.72,
+        depthWrite: false,
+      })
+
+      const frontTorus = new THREE.Mesh(rimTorusGeo, rimTorusMat)
+      frontTorus.position.z = FLANGE_OUTER_Z
+      frontTorus.renderOrder = 6
+      gr.guideGroup.add(frontTorus)
+
+      const backTorus = new THREE.Mesh(rimTorusGeo, rimTorusMat)
+      backTorus.position.z = -FLANGE_OUTER_Z
+      backTorus.renderOrder = 6
+      gr.guideGroup.add(backTorus)
+
+      gr.disposables.push(
+        zoneBandGeo,
+        zoneBandMat,
+        zoneInEdgeGeo,
+        zoneOutEdgeGeo,
+        zoneEdgeMat,
+        dimMat,
+        barGeo,
+        leftTickGeo,
+        rightTickGeo,
+        badgeTex,
+        badgeGeo,
+        badgeMat,
+        rimWrapTex,
+        rimWrapGeo,
+        rimWrapMat,
+        rimDashTex,
+        rimRingGeo,
+        rimRingMat,
+        rimTorusGeo,
+        rimTorusMat,
+      )
+    }
+  }, [hasGuide, showTags, tagCount, tagDiameterMm, viewMode, showZones])
+
+  // 4. Smoothly animate spool orientation & zoom when focusPreset.nonce increments
+  useEffect(() => {
+    if (!hasGuide || !focusTarget || focusNonce === undefined) return
+    if (lastFocusNonceRef.current === focusNonce) return
+    lastFocusNonceRef.current = focusNonce
+    focusFnRef.current?.(focusTarget)
+  }, [hasGuide, focusTarget, focusNonce])
 
   if (webglFailed) {
     return (
@@ -1684,8 +2522,9 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       </div>
 
       <div className="spool3d-hint">
-        Drag to spin freely (360°+)
+        {hasGuide ? 'Drag to spin 360°+ · Scroll/pinch to zoom' : 'Drag to spin freely (360°+)'}
       </div>
     </div>
   )
 }
+

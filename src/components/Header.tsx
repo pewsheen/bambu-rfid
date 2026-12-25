@@ -1,5 +1,5 @@
 import React from 'react'
-import { Moon, PanelRightClose, PanelRightOpen, ScanLine, Sun, Upload } from 'lucide-react'
+import { BookOpen, Moon, PanelRightClose, PanelRightOpen, ScanLine, Sun, Upload } from 'lucide-react'
 import type { DeviceInfo } from '../types'
 
 interface HeaderProps {
@@ -8,6 +8,8 @@ interface HeaderProps {
   variantCount: number
   theme: 'light' | 'dark'
   writerOpen: boolean
+  guideOpen: boolean
+  onToggleGuide: () => void
   onToggleWriter: () => void
   onToggleTheme: () => void
   onOpenScan: () => void
@@ -21,6 +23,8 @@ export const Header: React.FC<HeaderProps> = ({
   variantCount,
   theme,
   writerOpen,
+  guideOpen,
+  onToggleGuide,
   onToggleWriter,
   onToggleTheme,
   onOpenScan,
@@ -64,6 +68,19 @@ export const Header: React.FC<HeaderProps> = ({
                 <span className="show-xs">Offline</span>
               </span>
             )}
+          </button>
+
+          <button
+            id="btn-open-guide"
+            type="button"
+            className={`icon-btn ${guideOpen ? 'active' : ''}`}
+            onClick={onToggleGuide}
+            aria-pressed={guideOpen}
+            aria-label={guideOpen ? 'Close hardware and placement guide' : 'Open hardware and placement guide'}
+            title="Hardware, tags & placement guide"
+          >
+            <BookOpen size={15} />
+            <span className="hide-sm">Guide</span>
           </button>
 
           <button
