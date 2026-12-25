@@ -88,7 +88,7 @@ export const Spool3DModal: React.FC<Spool3DModalProps> = ({
             ))}
             {variantId && <span className="code-chip">{variantId}</span>}
           </div>
-          <span style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>
+          <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>
             {t.spool3d.modalHint}
           </span>
         </div>

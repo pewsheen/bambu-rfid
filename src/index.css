@@ -1,5 +1,39 @@
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica Neue'), local('Segoe UI');
+  size-adjust: 107%;
+  ascent-override: 90%;
+  descent-override: 22%;
+  line-gap-override: 0%;
+}
+
 :root,
 [data-theme='light'] {
+  /* Typography tokens (dense-UI integer scale) */
+  --font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-system: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 18px;
+  --text-display: clamp(22px, 3vw, 28px);
+
+  --leading-display: 1.12;
+  --leading-heading: 1.22;
+  --leading-tight: 1.35;
+  --leading-ui: 1.45;
+  --leading-prose: 1.6;
+
+  --tracking-display: -0.03em;
+  --tracking-heading: -0.02em;
+  --tracking-tight: -0.011em;
+  --tracking-caps: 0.07em;
+
   --bg: #f4f5f7;
   --surface: #ffffff;
   --surface-elevated: #ffffff;
@@ -41,6 +75,24 @@
   --scrollbar-thumb-hover: rgba(17, 24, 28, 0.36);
   --scrollbar-thumb-active: rgba(0, 162, 59, 0.65);
   color-scheme: light;
+}
+
+:lang(zh-Hant) {
+  --font-sans: 'Inter', 'Inter Fallback', 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  --leading-prose: 1.72;
+  text-autospace: normal;
+}
+
+:lang(zh-Hans) {
+  --font-sans: 'Inter', 'Inter Fallback', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+  --leading-prose: 1.72;
+  text-autospace: normal;
+}
+
+:lang(ja) {
+  --font-sans: 'Inter', 'Inter Fallback', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+  --leading-prose: 1.75;
+  text-autospace: normal;
 }
 
 [data-theme='dark'] {
@@ -157,11 +209,19 @@ body {
   min-height: 100%;
   background-color: var(--bg);
   color: var(--text);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  font-size: 14px;
-  line-height: 1.45;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  font-weight: 450;
+  line-height: var(--leading-ui);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
 }
 
 button,
@@ -191,7 +251,7 @@ a:hover {
 }
 
 .mono {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
 
@@ -265,20 +325,22 @@ a:hover {
 .brand-text {
   display: flex;
   flex-direction: column;
+  gap: 1px;
   min-width: 0;
 }
 
 .brand-title {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
+  letter-spacing: var(--tracking-heading);
+  line-height: 1.25;
   white-space: nowrap;
 }
 
 .brand-subtitle {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
   color: var(--text-faint);
   white-space: nowrap;
   overflow: hidden;
@@ -301,7 +363,7 @@ a:hover {
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
@@ -340,7 +402,7 @@ a:hover {
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
@@ -433,19 +495,24 @@ a:hover {
 }
 
 .conn-title {
-  font-size: 13.5px;
+  font-size: var(--text-base);
   font-weight: 600;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   color: var(--text);
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  text-wrap: balance;
 }
 
 .conn-desc {
-  font-size: 12px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-ui);
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
+  text-wrap: pretty;
 }
 
 .conn-meta-row {
@@ -453,8 +520,9 @@ a:hover {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 2px;
-  font-size: 12px;
+  margin-top: 3px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -481,7 +549,7 @@ a:hover {
   padding: 0 14px;
   border-radius: 9px;
   border: 1px solid transparent;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, transform 0.08s ease;
   white-space: nowrap;
@@ -545,14 +613,14 @@ a:hover {
 .btn-sm {
   height: 31px;
   padding: 0 11px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   border-radius: 8px;
 }
 
 .btn-lg {
   height: 42px;
   padding: 0 18px;
-  font-size: 13.5px;
+  font-size: var(--text-base);
   border-radius: 10px;
 }
 
@@ -622,7 +690,7 @@ a:hover {
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 13.5px;
+  font-size: var(--text-base);
   outline: none;
   box-shadow: var(--shadow-xs);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -673,7 +741,7 @@ a:hover {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2373828c' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 10px center;
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text);
   box-shadow: var(--shadow-xs);
@@ -689,7 +757,7 @@ a:hover {
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-muted);
   box-shadow: var(--shadow-xs);
@@ -733,7 +801,7 @@ a:hover {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
   color: var(--text-muted);
   white-space: nowrap;
@@ -754,7 +822,7 @@ a:hover {
 }
 
 .chip-count {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   opacity: 0.72;
   font-variant-numeric: tabular-nums;
 }
@@ -762,7 +830,7 @@ a:hover {
 .chip.subtle {
   height: 27px;
   padding: 0 10px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   background: var(--surface-subtle);
   border-color: transparent;
 }
@@ -777,7 +845,7 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-muted);
   padding: 2px 2px 0;
 }
@@ -855,11 +923,11 @@ a:hover {
 }
 
 .recent-label {
-  font-size: 11.5px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   color: var(--text-faint);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
   flex-shrink: 0;
   margin-right: 2px;
 }
@@ -873,7 +941,7 @@ a:hover {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--text);
   white-space: nowrap;
@@ -899,7 +967,8 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--text-faint);
 }
 
@@ -968,26 +1037,28 @@ a:hover {
 .card-body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
 .card-subtype {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
+  line-height: var(--leading-tight);
   color: var(--text-faint);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .card-title {
-  font-size: 13.5px;
+  font-size: var(--text-base);
   font-weight: 600;
+  line-height: var(--leading-tight);
   color: var(--text);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-tight);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1003,7 +1074,8 @@ a:hover {
 }
 
 .card-hex {
-  font-size: 11px;
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -1014,8 +1086,9 @@ a:hover {
 }
 
 .mini-badge {
-  font-size: 10.5px;
+  font-size: var(--text-2xs);
   font-weight: 600;
+  line-height: 1.3;
   padding: 2px 6px;
   border-radius: 5px;
   background: var(--surface-subtle);
@@ -1133,8 +1206,9 @@ a:hover {
 }
 
 .writer-panel-header-text {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
+  line-height: var(--leading-tight);
   color: var(--text);
   white-space: nowrap;
   overflow: hidden;
@@ -1156,10 +1230,10 @@ a:hover {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  padding: 16px 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: 16px 18px calc(22px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
 }
 
 .writer-collapsed-pill {
@@ -1180,7 +1254,7 @@ a:hover {
   -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow-md);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
@@ -1208,6 +1282,7 @@ a:hover {
 }
 
 .writer-collapsed-label {
+  line-height: var(--leading-tight);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1231,7 +1306,7 @@ a:hover {
   -webkit-backdrop-filter: blur(14px);
   box-shadow: var(--shadow-md);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 600;
   transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
 }
@@ -1263,19 +1338,20 @@ a:hover {
 }
 
 .writer-eyebrow {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--accent);
 }
 
 .writer-title {
-  margin: 2px 0 4px;
-  font-size: 18px;
+  margin: 2px 0 5px;
+  font-size: var(--text-xl);
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+  text-wrap: balance;
 }
 
 .writer-sub-badges {
@@ -1286,41 +1362,40 @@ a:hover {
 }
 
 .code-chip {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
   padding: 2px 6px;
   border-radius: 5px;
   background: var(--surface-subtle);
   color: var(--text-muted);
 }
 
-/* Sections inside writer panel */
+/* Sections inside writer panel — proximity spacing instead of repeated dividers */
 .panel-section {
   display: flex;
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
 }
 
 .section-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11.5px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   color: var(--text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
 }
 
 /* Compact Spec Grid */
 .spec-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  gap: 8px;
 }
 
 .spec-cell {
@@ -1329,17 +1404,17 @@ a:hover {
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
 }
 
 .spec-key {
-  font-size: 10.5px;
+  font-size: var(--text-2xs);
   color: var(--text-faint);
   font-weight: 500;
 }
 
 .spec-val {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -1353,7 +1428,7 @@ a:hover {
   border-radius: 9px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -1378,7 +1453,7 @@ a:hover {
   background: transparent;
   padding: 7px 6px;
   border-radius: 8px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
   color: var(--text-muted);
   transition: all 0.14s ease;
@@ -1396,12 +1471,13 @@ a:hover {
 }
 
 .mode-hint {
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--text-xs);
+  line-height: 1.5;
   color: var(--text-muted);
   padding: 9px 11px;
   border-radius: 9px;
   background: var(--surface-subtle);
+  text-wrap: pretty;
 }
 
 .mode-hint.warn {
@@ -1413,7 +1489,7 @@ a:hover {
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--text);
   cursor: pointer;
   padding: 2px 0;
@@ -1435,8 +1511,9 @@ a:hover {
   border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -1457,7 +1534,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   padding: 3px 7px;
   border-radius: 6px;
@@ -1480,7 +1557,8 @@ a:hover {
 .progress-label {
   display: flex;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
 }
 
@@ -1506,8 +1584,9 @@ a:hover {
   padding: 10px 11px;
   max-height: 145px;
   overflow-y: auto;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
   display: flex;
   flex-direction: column;
@@ -1543,12 +1622,13 @@ a:hover {
   padding: 10px 12px 10px 26px;
   border-radius: 10px;
   background: var(--surface-subtle);
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: var(--text-xs);
+  line-height: 1.55;
   color: var(--text-muted);
   display: flex;
   flex-direction: column;
   gap: 4px;
+  text-wrap: pretty;
 }
 
 .cugui-steps strong {
@@ -1606,7 +1686,9 @@ a:hover {
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
+  text-wrap: balance;
 }
 
 .dropzone {
@@ -1637,6 +1719,7 @@ a:hover {
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  text-wrap: pretty;
 }
 
 .spinner {
@@ -1656,11 +1739,12 @@ a:hover {
 .inline-alert {
   border-radius: 9px;
   padding: 9px 11px;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--text-xs);
+  line-height: 1.5;
   display: flex;
   gap: 8px;
   align-items: flex-start;
+  text-wrap: pretty;
 }
 
 .inline-alert.error {
@@ -1688,7 +1772,7 @@ a:hover {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
 }
 
@@ -1743,7 +1827,7 @@ a:hover {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--text);
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   transition: background-color 0.14s ease, border-color 0.14s ease;
 }
@@ -1762,7 +1846,7 @@ a:hover {
   background: color-mix(in srgb, var(--surface) 74%, transparent);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
-  font-size: 10.5px;
+  font-size: var(--text-2xs);
   font-weight: 500;
   color: var(--text-muted);
   pointer-events: none;
@@ -2052,7 +2136,7 @@ a:hover {
   }
 
   .brand-title {
-    font-size: 13px;
+    font-size: var(--text-sm);
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -2095,7 +2179,7 @@ a:hover {
     height: 30px;
     padding: 0 7px;
     gap: 4px;
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
 }
 
@@ -2112,7 +2196,7 @@ a:hover {
   }
 }
 
-/* Language Selector Popover */
+/* Language Selector Popover — rendered in system UI font to avoid extra webfont subset downloads */
 .lang-menu-wrap {
   position: relative;
   display: inline-flex;
@@ -2124,7 +2208,7 @@ a:hover {
 }
 
 .lang-btn-code {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 600;
   line-height: 1;
 }
@@ -2140,6 +2224,7 @@ a:hover {
   border: 1px solid var(--border-strong);
   background: var(--surface-elevated);
   box-shadow: var(--shadow-md);
+  font-family: var(--font-system);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2156,7 +2241,7 @@ a:hover {
   border-radius: 8px;
   background: transparent;
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-weight: 500;
   text-align: left;
   transition: background-color 0.12s ease, color 0.12s ease;
@@ -2185,7 +2270,7 @@ a:hover {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     height: 40px;
     padding: 0 12px;
-    font-size: 12.5px;
+    font-size: var(--text-sm);
   }
 
   .writer-collapsed-pill {
@@ -2193,7 +2278,7 @@ a:hover {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     max-width: calc(100vw - 112px);
     height: 40px;
-    font-size: 12.5px;
+    font-size: var(--text-sm);
   }
 }
 
@@ -2208,21 +2293,21 @@ a:hover {
 .guide-container {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 20px 20px 24px;
+  padding: 20px 20px 28px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 22px;
 }
 
 .guide-hero {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 18px 20px;
+  padding: 20px 22px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .guide-hero-top {
@@ -2247,7 +2332,7 @@ a:hover {
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   white-space: nowrap;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -2262,39 +2347,42 @@ a:hover {
 .guide-hero-body {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .guide-eyebrow {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
   color: var(--accent);
 }
 
 .guide-title {
   margin: 0;
-  font-size: clamp(21px, 3vw, 27px);
+  font-size: var(--text-display);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  letter-spacing: var(--tracking-display);
+  line-height: var(--leading-display);
   color: var(--text);
+  text-wrap: balance;
 }
 
 .guide-subtitle {
   margin: 4px 0 0;
-  max-width: 780px;
-  font-size: 13.5px;
-  line-height: 1.55;
+  max-width: 65ch;
+  font-size: var(--text-md);
+  font-weight: 450;
+  line-height: var(--leading-prose);
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 16px;
-  padding: 20px;
+  padding: 22px;
   box-shadow: var(--shadow-sm);
   scroll-margin-top: 14px;
 }
@@ -2302,8 +2390,8 @@ a:hover {
 .guide-section-header {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-bottom: 16px;
+  gap: 6px;
+  margin-bottom: 18px;
 }
 
 .guide-section-title-row {
@@ -2314,10 +2402,12 @@ a:hover {
 
 .guide-section-title-row h3 {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--text-lg);
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--leading-heading);
   color: var(--text);
+  text-wrap: balance;
 }
 
 .guide-section-icon {
@@ -2327,9 +2417,11 @@ a:hover {
 
 .guide-section-desc {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  max-width: 65ch;
+  font-size: var(--text-base);
+  line-height: var(--leading-prose);
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 /* Interactive 3D Explorer */
@@ -2363,11 +2455,11 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   color: var(--text-faint);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   margin-right: 2px;
 }
 
@@ -2376,9 +2468,10 @@ a:hover {
   padding: 9px 11px;
   border-radius: 9px;
   background: var(--surface-subtle);
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: var(--text-xs);
+  line-height: 1.5;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-stage-caption strong {
@@ -2388,7 +2481,7 @@ a:hover {
 .guide-controls-column {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
 }
 
@@ -2399,10 +2492,10 @@ a:hover {
 }
 
 .guide-control-label {
-  font-size: 11.5px;
+  font-size: var(--text-2xs);
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   color: var(--text-muted);
 }
 
@@ -2422,7 +2515,7 @@ a:hover {
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -2451,7 +2544,7 @@ a:hover {
   align-items: center;
   gap: 8px;
   width: fit-content;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
   cursor: pointer;
@@ -2480,8 +2573,8 @@ a:hover {
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
-  font-size: 12.2px;
-  line-height: 1.48;
+  font-size: var(--text-sm);
+  line-height: 1.5;
   color: var(--text-muted);
 }
 
@@ -2490,7 +2583,8 @@ a:hover {
 }
 
 .guide-legend-item p {
-  margin: 2px 0 0;
+  margin: 3px 0 0;
+  text-wrap: pretty;
 }
 
 .guide-legend-item.good {
@@ -2507,7 +2601,7 @@ a:hover {
   width: 11px;
   height: 11px;
   border-radius: 999px;
-  margin-top: 4px;
+  margin-top: 5px;
   flex-shrink: 0;
 }
 
@@ -2554,7 +2648,7 @@ a:hover {
 .guide-workflow-card {
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 15px;
+  padding: 16px;
   background: var(--surface);
   display: flex;
   flex-direction: column;
@@ -2580,29 +2674,39 @@ a:hover {
 
 .guide-subcard-head h4 {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   color: var(--text);
+  text-wrap: balance;
 }
 
 .guide-subhead {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--text-base);
   font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  line-height: var(--leading-tight);
   color: var(--text);
+  text-wrap: balance;
 }
 
 .guide-copy {
   margin: 0;
-  font-size: 12.6px;
-  line-height: 1.52;
+  max-width: 65ch;
+  font-size: var(--text-base);
+  font-weight: 450;
+  line-height: var(--leading-prose);
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-copy strong {
   color: var(--text);
 }
 
+/* Scale inline monospace code down (~0.875em) to match Inter x-height & typographic color */
 .guide-copy code,
 .guide-table code,
 .guide-callout code,
@@ -2610,8 +2714,9 @@ a:hover {
 .guide-alt-item code,
 .guide-step-list code,
 .guide-bullet-list code {
-  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
   padding: 1px 5px;
   border-radius: 5px;
   background: var(--surface-subtle);
@@ -2626,9 +2731,10 @@ a:hover {
   padding: 9px 11px;
   border-radius: 9px;
   background: var(--surface-subtle);
-  font-size: 12.2px;
-  line-height: 1.45;
+  font-size: var(--text-sm);
+  line-height: 1.5;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-mini-item strong {
@@ -2642,7 +2748,7 @@ a:hover {
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   white-space: nowrap;
   margin-left: auto;
@@ -2685,14 +2791,14 @@ a:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .guide-link-list li {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  font-size: 12.5px;
+  gap: 2px;
+  font-size: var(--text-sm);
 }
 
 .guide-link-list a {
@@ -2704,7 +2810,7 @@ a:hover {
 }
 
 .guide-link-note {
-  font-size: 11.8px;
+  font-size: var(--text-xs);
   color: var(--text-faint);
 }
 
@@ -2718,14 +2824,15 @@ a:hover {
 .guide-alt-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 9px 11px;
+  gap: 3px;
+  padding: 10px 12px;
   border-radius: 9px;
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 12.2px;
-  line-height: 1.45;
+  font-size: var(--text-sm);
+  line-height: 1.5;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-alt-item strong {
@@ -2752,8 +2859,9 @@ a:hover {
   width: 100%;
   border-collapse: collapse;
   min-width: 600px;
-  font-size: 12.5px;
-  line-height: 1.45;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
 }
 
 .guide-table th,
@@ -2765,10 +2873,10 @@ a:hover {
 }
 
 .guide-table th {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   color: var(--text-faint);
   background: var(--surface-subtle);
   white-space: nowrap;
@@ -2784,28 +2892,32 @@ a:hover {
 
 .guide-muted {
   color: var(--text-faint);
-  font-size: 11.8px;
+  font-size: var(--text-xs);
 }
 
 .guide-footnote {
   margin: 10px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
+  max-width: 65ch;
+  font-size: var(--text-xs);
+  line-height: 1.55;
   color: var(--text-faint);
+  text-wrap: pretty;
 }
 
 /* Callouts */
 .guide-callout {
   border-radius: 12px;
   padding: 12px 14px;
-  font-size: 12.3px;
-  line-height: 1.5;
+  font-size: var(--text-sm);
+  line-height: 1.55;
   border: 1px solid var(--border);
 }
 
 .guide-callout p {
   margin: 5px 0 0;
+  max-width: 65ch;
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-callout strong {
@@ -2834,7 +2946,7 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 700;
 }
 
@@ -2860,13 +2972,14 @@ a:hover {
 .guide-dim-val {
   font-size: 16px;
   font-weight: 700;
+  letter-spacing: var(--tracking-tight);
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .guide-dim-note {
-  font-size: 11.5px;
-  line-height: 1.4;
+  font-size: var(--text-xs);
+  line-height: 1.45;
   color: var(--text-faint);
 }
 
@@ -2874,7 +2987,7 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 14.5px;
+  font-size: var(--text-base);
   font-weight: 700;
   width: fit-content;
 }
@@ -2883,18 +2996,45 @@ a:hover {
 .guide-step-list,
 .guide-bullet-list {
   margin: 4px 0 0;
+  max-width: 65ch;
   padding-left: 18px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  font-size: 12.5px;
-  line-height: 1.48;
+  gap: 6px;
+  font-size: var(--text-sm);
+  line-height: var(--leading-prose);
   color: var(--text-muted);
+  text-wrap: pretty;
 }
 
 .guide-step-list strong,
 .guide-bullet-list strong {
   color: var(--text);
+}
+
+/* CJK prose measure (~40 full-width characters per line) */
+:lang(zh-Hant) .guide-subtitle,
+:lang(zh-Hans) .guide-subtitle,
+:lang(ja) .guide-subtitle,
+:lang(zh-Hant) .guide-section-desc,
+:lang(zh-Hans) .guide-section-desc,
+:lang(ja) .guide-section-desc,
+:lang(zh-Hant) .guide-copy,
+:lang(zh-Hans) .guide-copy,
+:lang(ja) .guide-copy,
+:lang(zh-Hant) .guide-callout p,
+:lang(zh-Hans) .guide-callout p,
+:lang(ja) .guide-callout p,
+:lang(zh-Hant) .guide-footnote,
+:lang(zh-Hans) .guide-footnote,
+:lang(ja) .guide-footnote,
+:lang(zh-Hant) .guide-step-list,
+:lang(zh-Hans) .guide-step-list,
+:lang(ja) .guide-step-list,
+:lang(zh-Hant) .guide-bullet-list,
+:lang(zh-Hans) .guide-bullet-list,
+:lang(ja) .guide-bullet-list {
+  max-width: 40ic;
 }
 
 /* Sources Grid */
@@ -2910,8 +3050,8 @@ a:hover {
 .guide-source-item a {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 9px 11px;
+  gap: 3px;
+  padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-subtle);
@@ -2927,10 +3067,10 @@ a:hover {
 }
 
 .guide-source-cat {
-  font-size: 10.5px;
+  font-size: var(--text-2xs);
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tracking-caps);
   color: var(--text-faint);
 }
 
@@ -2938,10 +3078,10 @@ a:hover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12.3px;
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
-  line-height: 1.35;
+  line-height: var(--leading-tight);
 }
 
 .guide-source-ext {
@@ -2954,7 +3094,7 @@ a:hover {
   border: none;
   padding: 0;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 

@@ -248,7 +248,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
             <div style={{ padding: '24px 8px', textAlign: 'center', color: 'var(--text-muted)' }}>
               <Radio size={28} style={{ opacity: 0.45, marginBottom: 8 }} />
               <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)' }}>{t.writer.emptyTitle}</p>
-              <p style={{ margin: '6px 0 0', fontSize: 12.5 }}>
+              <p style={{ margin: '6px 0 0', fontSize: 13, lineHeight: 1.55, textWrap: 'pretty' }}>
                 {t.writer.emptyDescBefore}
                 <code>.bin</code>, <code>.json</code>, <code>.nfc</code>
                 {t.writer.emptyDescEnd}
@@ -335,7 +335,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
 
                   <div className="section-label" style={{ marginTop: filament.variants.length > 1 ? 4 : 0 }}>
                     <span>{t.writer.uidLabel}</span>
-                    <span className="mono" style={{ fontSize: 10.5, fontWeight: 500 }}>
+                    <span className="mono" style={{ fontSize: 11, fontWeight: 500 }}>
                       {t.writer.uidCounts(selectedVariant.uids.length, selectedVariant.totalSourceScans)}
                     </span>
                   </div>
@@ -371,7 +371,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                 <div className="panel-section">
                   <div className="section-label">
                     <span>{t.writer.decodedSpecs}</span>
-                    <span className="mono" style={{ fontSize: 10.5 }}>
+                    <span className="mono" style={{ fontSize: 11 }}>
                       {formatProductionDate(prodDate)}
                     </span>
                   </div>
@@ -447,7 +447,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                 <div className="panel-section">
                   <div className="section-label">
                     <span>{t.writer.iosCardTitle}</span>
-                    <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
+                    <span style={{ fontSize: 11, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
                       {t.writer.iosCardMeta}
                     </span>
                   </div>
@@ -508,7 +508,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                 <div className="panel-section">
                   <div className="section-label">
                     <span>{t.writer.writeTarget}</span>
-                    <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
+                    <span style={{ fontSize: 11, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
                       {t.writer.ledSideHint}
                     </span>
                   </div>
@@ -664,7 +664,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                   )}
 
                   {!device && (
-                    <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-faint)', textAlign: 'center' }}>
+                    <p style={{ margin: 0, fontSize: 12, color: 'var(--text-faint)', textAlign: 'center', textWrap: 'pretty' }}>
                       {t.writer.connectPrompt}
                     </p>
                   )}

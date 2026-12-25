@@ -40,7 +40,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
           </button>
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, textWrap: 'pretty', color: 'var(--text-muted)' }}>
           {t.scan.desc}
         </p>
 
@@ -74,7 +74,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
         {error && <div className="inline-alert error">{error}</div>}
 
         {result && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, borderTop: '1px solid var(--border)', paddingTop: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 6 }}>
             <div className="spec-grid">
               <div className="spec-cell">
                 <span className="spec-key">UID</span>
@@ -111,11 +111,11 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                   <div style={{ fontWeight: 700, fontSize: 14 }}>
                     {result.bambuMeta.detailedType || result.bambuMeta.filamentType}
                   </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>
                     {result.bambuMeta.variantId} · {result.bambuMeta.materialId} · {result.bambuMeta.weightGrams}g ·{' '}
                     {formatProductionDate(result.bambuMeta.productionDate)}
                   </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-faint)', marginTop: 2 }} className="mono">
+                  <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }} className="mono">
                     {result.bambuMeta.colors.join(' / ')}
                     {result.readBlocks ? t.scan.readBlocks(result.readBlocks) : ''}
                   </div>

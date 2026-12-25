@@ -89,7 +89,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
             <div
               className="conn-title"
               style={{
-                fontSize: 12.5,
+                fontSize: 13,
                 flexWrap: 'nowrap',
                 minWidth: 0,
                 overflow: 'hidden',

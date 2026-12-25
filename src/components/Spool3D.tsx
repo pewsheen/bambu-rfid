@@ -2482,7 +2482,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     return (
       <div className="spool3d-fallback" style={{ height }}>
         <SpoolSwatch colors={colors} alpha={alpha} size={Math.min(height - 30, 120)} label={materialLabel} />
-        <span style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>{t.spool3d.webglUnavailable}</span>
+        <span style={{ fontSize: 12, color: 'var(--text-faint)' }}>{t.spool3d.webglUnavailable}</span>
       </div>
     )
   }

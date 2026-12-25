@@ -58,7 +58,7 @@ export const ImportCustomModal: React.FC<ImportCustomModalProps> = ({
           </button>
         </div>
 
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
+        <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55, textWrap: 'pretty', color: 'var(--text-muted)' }}>
           {t.importModal.descBefore}
           <code>1024</code>
           {t.importModal.descAfter}
@@ -92,7 +92,7 @@ export const ImportCustomModal: React.FC<ImportCustomModalProps> = ({
           }}
         >
           <FileUp size={26} style={{ color: 'var(--accent)', marginBottom: 6 }} />
-          <div style={{ fontWeight: 600, fontSize: 13.5 }}>
+          <div style={{ fontWeight: 600, fontSize: 14 }}>
             {loading ? t.importModal.validating : t.importModal.dropPrompt}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 3 }}>
