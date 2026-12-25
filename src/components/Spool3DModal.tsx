@@ -2,6 +2,8 @@ import React, { useEffect } from 'react'
 import { X } from 'lucide-react'
 import { Spool3D } from './Spool3D'
 
+import { useI18n } from '../i18n'
+
 interface Spool3DModalProps {
   open: boolean
   onClose: () => void
@@ -25,6 +27,8 @@ export const Spool3DModal: React.FC<Spool3DModalProps> = ({
   variantId,
   weightGrams,
 }) => {
+  const { t } = useI18n()
+
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -42,7 +46,7 @@ export const Spool3DModal: React.FC<Spool3DModalProps> = ({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`3D preview for ${title}`}
+      aria-label={t.spool3d.modalAria(title)}
     >
       <div className="modal-card modal-3d" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
@@ -54,7 +58,7 @@ export const Spool3DModal: React.FC<Spool3DModalProps> = ({
             type="button"
             className="icon-btn square"
             onClick={onClose}
-            aria-label="Close 3D preview"
+            aria-label={t.spool3d.modalCloseAria}
           >
             <X size={16} />
           </button>
@@ -85,7 +89,7 @@ export const Spool3DModal: React.FC<Spool3DModalProps> = ({
             {variantId && <span className="code-chip">{variantId}</span>}
           </div>
           <span style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>
-            Drag freely · Pinch/scroll to zoom · Double-click to reset
+            {t.spool3d.modalHint}
           </span>
         </div>
       </div>

@@ -3,6 +3,8 @@ import { Star } from 'lucide-react'
 import type { FilamentItem } from '../types'
 import { SpoolSwatch } from './SpoolSwatch'
 
+import { useI18n } from '../i18n'
+
 interface FilamentCardProps {
   filament: FilamentItem
   selected: boolean
@@ -18,6 +20,7 @@ export const FilamentCard: React.FC<FilamentCardProps> = ({
   onSelect,
   onToggleFavorite,
 }) => {
+  const { t } = useI18n()
   const primary = filament.variants[0]
   const uniqueWeights = [...new Set(filament.variants.map((v) => v.weightGrams))].sort((a, b) => b - a)
   const totalUids = filament.variants.reduce((sum, v) => sum + v.uids.length, 0)
@@ -46,7 +49,7 @@ export const FilamentCard: React.FC<FilamentCardProps> = ({
         <button
           type="button"
           className={`fav-btn ${favorite ? 'active' : ''}`}
-          aria-label={favorite ? `Remove ${filament.colorName} from favorites` : `Favorite ${filament.colorName}`}
+          aria-label={favorite ? t.card.favRemove(filament.colorName) : t.card.favAdd(filament.colorName)}
           onClick={onToggleFavorite}
         >
           <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
@@ -67,7 +70,7 @@ export const FilamentCard: React.FC<FilamentCardProps> = ({
               {uniqueWeights.length > 1 ? '+' : ''}
             </span>
           )}
-          {totalUids > 1 && <span className="mini-badge emerald">{totalUids} UIDs</span>}
+          {totalUids > 1 && <span className="mini-badge emerald">{t.card.uidsCount(totalUids)}</span>}
         </div>
       </div>
     </div>

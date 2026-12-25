@@ -26,6 +26,7 @@ import {
   saveWriteHistory,
 } from './lib/libraryStore'
 import { detectPlatform } from './lib/platform'
+import { useI18n } from './i18n'
 import { ConnectionBar } from './components/ConnectionBar'
 import { FilamentCard } from './components/FilamentCard'
 import { GuideView } from './components/GuideView'
@@ -70,9 +71,9 @@ function formatNowTime(): string {
   return new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
-function shortSubtypeLabel(category: string, subtype: string): string {
+function shortSubtypeLabel(category: string, subtype: string, standardLabel: string): string {
   if (subtype.startsWith('Support for ')) return subtype.slice('Support for '.length)
-  if (subtype === category) return 'Standard'
+  if (subtype === category) return standardLabel
   if (subtype.startsWith(`${category} `)) {
     const trimmed = subtype.slice(category.length + 1)
     return trimmed.startsWith('for ') ? trimmed.slice(4) : trimmed
@@ -82,6 +83,7 @@ function shortSubtypeLabel(category: string, subtype: string): string {
 }
 
 export const App: React.FC = () => {
+  const { t } = useI18n()
   const platform = useMemo(() => detectPlatform(), [])
 
   const [theme, setTheme] = useState<'light' | 'dark'>(() => loadTheme())
@@ -317,11 +319,11 @@ export const App: React.FC = () => {
     return [...counts.entries()]
       .map(([subtype, count]) => ({
         subtype,
-        label: shortSubtypeLabel(selectedCategory, subtype),
+        label: shortSubtypeLabel(selectedCategory, subtype, t.app.standard),
         count,
       }))
       .sort((a, b) => a.label.localeCompare(b.label))
-  }, [catalog, selectedCategory, onlyFavorites, favorites])
+  }, [catalog, selectedCategory, onlyFavorites, favorites, t.app.standard])
 
   // Category counts
   const categoryCounts = useMemo(() => {
@@ -406,7 +408,7 @@ export const App: React.FC = () => {
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
       setConnError(msg)
-      addLog('error', `Connection failed: ${msg}`)
+      addLog('error', t.app.connFailed(msg))
     } finally {
       setConnecting(null)
     }
@@ -415,7 +417,7 @@ export const App: React.FC = () => {
   const handleDisconnect = async () => {
     await chameleonService.disconnect()
     setDevice(null)
-    addLog('info', 'Disconnected from Chameleon Ultra.')
+    addLog('info', t.app.disconnectedLog)
   }
 
   const handleDetectTag = async () => {
@@ -425,7 +427,7 @@ export const App: React.FC = () => {
       const info = await chameleonService.detectTag(addLog, false)
       setLastInspection(info)
       if (info.kind === 'gen1a-ufuid' && writeMode === 'fuid-gen2') {
-        addLog('info', 'Tip: Gen1a/UFUID tag detected — switch target to "UFUID / Gen1a" to write & seal.')
+        addLog('info', t.app.gen1aTipLog)
       }
       const updated = await chameleonService.refreshDeviceInfo().catch(() => null)
       if (updated) setDevice(updated)
@@ -464,7 +466,7 @@ export const App: React.FC = () => {
   const handleWrite = async () => {
     if (!activeBytes || !activeMeta) return
     setBusy(true)
-    setProgress({ current: 0, total: 100, label: 'Starting…' })
+    setProgress({ current: 0, total: 100, label: t.app.starting })
     try {
       if (writeMode === 'fuid-gen2') {
         const res = await chameleonService.writeFuidOrGen2(
@@ -477,7 +479,7 @@ export const App: React.FC = () => {
         setProgress({
           current: 1,
           total: 1,
-          label: ok ? 'Verified 64 / 64 blocks!' : `Partial verify (${res.verifiedBlocks}/64)`,
+          label: ok ? t.app.verified64 : t.app.partialVerify(res.verifiedBlocks),
         })
       } else if (writeMode === 'gen1a-ufuid') {
         const res = await chameleonService.writeGen1aOrUfuid(
@@ -491,7 +493,7 @@ export const App: React.FC = () => {
         setProgress({
           current: 1,
           total: 1,
-          label: res.sealed ? 'Verified & UFUID Sealed!' : ok ? 'Verified 64 / 64 blocks!' : `Partial verify (${res.verifiedBlocks}/64)`,
+          label: res.sealed ? t.app.verifiedSealed : ok ? t.app.verified64 : t.app.partialVerify(res.verifiedBlocks),
         })
       } else {
         const nickname = customDump
@@ -507,7 +509,7 @@ export const App: React.FC = () => {
           addLog,
         )
         recordHistory(activeMeta.uid, 'emu-slot', true, emuSlot + 1)
-        setProgress({ current: 1, total: 1, label: `Emulating in Slot ${emuSlot + 1}` })
+        setProgress({ current: 1, total: 1, label: t.app.emulatingSlot(emuSlot + 1) })
       }
       const updated = await chameleonService.refreshDeviceInfo().catch(() => null)
       if (updated) setDevice(updated)
@@ -521,9 +523,7 @@ export const App: React.FC = () => {
   }
 
   const handleSealOnly = async () => {
-    const confirmed = window.confirm(
-      'Sealing a UFUID tag is IRREVERSIBLE and permanently locks its UID and magic backdoor so it works in a Bambu AMS. Proceed?',
-    )
+    const confirmed = window.confirm(t.app.sealConfirm)
     if (!confirmed) return
     setBusy(true)
     try {
@@ -628,7 +628,7 @@ export const App: React.FC = () => {
             : undefined
         }
       >
-        <section ref={libraryPaneRef} className="library-pane" aria-label="Filament RFID Library">
+        <section ref={libraryPaneRef} className="library-pane" aria-label={t.app.libraryAriaLabel}>
           <ConnectionBar
             device={device}
             connecting={connecting}
@@ -647,7 +647,7 @@ export const App: React.FC = () => {
                 id="search-filaments"
                 type="search"
                 className="search-input"
-                placeholder="Search color, type, variant, or UID…"
+                placeholder={t.app.searchPlaceholder}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -655,7 +655,7 @@ export const App: React.FC = () => {
                 <button
                   type="button"
                   className="search-clear"
-                  aria-label="Clear search"
+                  aria-label={t.app.clearSearch}
                   onClick={() => setSearch('')}
                 >
                   <X size={12} />
@@ -670,26 +670,26 @@ export const App: React.FC = () => {
               onClick={() => setOnlyFavorites((v) => !v)}
             >
               <Star size={14} fill={onlyFavorites ? 'currentColor' : 'none'} />
-              <span className="hide-xs">Favorites</span>
+              <span className="hide-xs">{t.app.favorites}</span>
             </button>
 
             <select
               id="select-sort"
               className="toolbar-select"
-              aria-label="Sort filaments"
+              aria-label={t.app.sortAriaLabel}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
             >
-              <option value="category">Sort: Material</option>
-              <option value="name">Sort: Color Name</option>
-              <option value="scans">Sort: Most Scanned</option>
-              <option value="weight">Sort: Spool Weight</option>
+              <option value="category">{t.app.sortCategory}</option>
+              <option value="name">{t.app.sortName}</option>
+              <option value="scans">{t.app.sortScans}</option>
+              <option value="weight">{t.app.sortWeight}</option>
             </select>
           </div>
 
           {/* Categories */}
           {catalog && (
-            <div className="chip-row" role="tablist" aria-label="Material categories">
+            <div className="chip-row" role="tablist" aria-label={t.app.categoriesAriaLabel}>
               <button
                 type="button"
                 className={`chip ${selectedCategory === 'ALL' ? 'active' : ''}`}
@@ -698,7 +698,7 @@ export const App: React.FC = () => {
                   setSelectedSubtype('ALL')
                 }}
               >
-                All <span className="chip-count">{totalScopeCount}</span>
+                {t.app.all} <span className="chip-count">{totalScopeCount}</span>
               </button>
               {catalog.categories
                 .filter((cat) => !onlyFavorites || (categoryCounts[cat] ?? 0) > 0 || selectedCategory === cat)
@@ -720,13 +720,13 @@ export const App: React.FC = () => {
 
           {/* Subtypes (Layer 2) */}
           {availableSubtypes.length > 1 && (
-            <div className="chip-row" aria-label="Material subtypes">
+            <div className="chip-row" aria-label={t.app.subtypesAriaLabel}>
               <button
                 type="button"
                 className={`chip subtle ${selectedSubtype === 'ALL' ? 'active' : ''}`}
                 onClick={() => setSelectedSubtype('ALL')}
               >
-                All {selectedCategory} <span className="chip-count">{categoryCounts[selectedCategory] ?? 0}</span>
+                {t.app.allCategory(selectedCategory)} <span className="chip-count">{categoryCounts[selectedCategory] ?? 0}</span>
               </button>
               {availableSubtypes.map((opt) => (
                 <button
@@ -743,7 +743,7 @@ export const App: React.FC = () => {
 
           {/* Active layer breadcrumb */}
           {selectedCategory !== 'ALL' && (
-            <div className="filter-breadcrumb" aria-label="Active filter path">
+            <div className="filter-breadcrumb" aria-label={t.app.activeFilterAriaLabel}>
               <button
                 type="button"
                 className="crumb-btn"
@@ -752,7 +752,7 @@ export const App: React.FC = () => {
                   setSelectedSubtype('ALL')
                 }}
               >
-                All
+                {t.app.all}
               </button>
               <span className="crumb-sep">›</span>
               <button
@@ -765,7 +765,7 @@ export const App: React.FC = () => {
               {selectedSubtype !== 'ALL' && (
                 <>
                   <span className="crumb-sep">›</span>
-                  <span className="crumb-current">{shortSubtypeLabel(selectedCategory, selectedSubtype)}</span>
+                  <span className="crumb-current">{shortSubtypeLabel(selectedCategory, selectedSubtype, t.app.standard)}</span>
                 </>
               )}
               <button
@@ -776,15 +776,15 @@ export const App: React.FC = () => {
                   setSelectedSubtype('ALL')
                 }}
               >
-                Reset
+                {t.app.reset}
               </button>
             </div>
           )}
 
           {/* Recent Writes */}
           {history.length > 0 && (
-            <div className="recent-strip" aria-label="Recent writes">
-              <span className="recent-label">Recent</span>
+            <div className="recent-strip" aria-label={t.app.recentWritesAriaLabel}>
+              <span className="recent-label">{t.app.recent}</span>
               {history.slice(0, 6).map((h) => (
                 <button
                   key={h.id}
@@ -811,39 +811,42 @@ export const App: React.FC = () => {
           )}
 
           {/* Results Count */}
-          {catalog && (
-            <div className="results-meta">
-              <span>
-                Showing <strong>{filteredFilaments.length}</strong> of {catalog.stats.filamentCount} filaments
-              </span>
-              <a
-                className="mono commit-link"
-                href={`https://github.com/${catalog.sourceRepo}/commit/${catalog.sourceCommit}`}
-                target="_blank"
-                rel="noreferrer"
-                title={`View commit ${catalog.sourceCommit} on GitHub`}
-              >
-                {catalog.sourceRepo}@{catalog.sourceCommit}
-                {catalog.sourceCommitDate ? ` (${catalog.sourceCommitDate.slice(0, 10)})` : ''}
-              </a>
-            </div>
-          )}
+          {catalog && (() => {
+            const res = t.app.showingResults(filteredFilaments.length, catalog.stats.filamentCount)
+            return (
+              <div className="results-meta">
+                <span>
+                  {res.before}<strong>{res.count}</strong>{res.after}
+                </span>
+                <a
+                  className="mono commit-link"
+                  href={`https://github.com/${catalog.sourceRepo}/commit/${catalog.sourceCommit}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={t.app.viewCommitTitle(catalog.sourceRepo, catalog.sourceCommit)}
+                >
+                  {catalog.sourceRepo}@{catalog.sourceCommit}
+                  {catalog.sourceCommitDate ? ` (${catalog.sourceCommitDate.slice(0, 10)})` : ''}
+                </a>
+              </div>
+            )
+          })()}
 
           {/* Grid / Loading / Error */}
           {loadError ? (
             <div className="empty-state">
-              <p style={{ margin: 0, color: 'var(--danger)', fontWeight: 600 }}>Failed to load library</p>
+              <p style={{ margin: 0, color: 'var(--danger)', fontWeight: 600 }}>{t.app.failedToLoad}</p>
               <p style={{ margin: 0, fontSize: 13 }}>{loadError}</p>
             </div>
           ) : !catalog ? (
             <div className="empty-state">
               <Loader2 size={24} className="spinner" />
-              <p style={{ margin: 0 }}>Loading validated Bambu RFID library…</p>
+              <p style={{ margin: 0 }}>{t.app.loadingLibrary}</p>
             </div>
           ) : filteredFilaments.length === 0 ? (
             <div className="empty-state">
-              <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)' }}>No matching filaments</p>
-              <p style={{ margin: 0, fontSize: 13 }}>Try clearing your search or switching material filters.</p>
+              <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)' }}>{t.app.noMatchingTitle}</p>
+              <p style={{ margin: 0, fontSize: 13 }}>{t.app.noMatchingDesc}</p>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -854,7 +857,7 @@ export const App: React.FC = () => {
                   setOnlyFavorites(false)
                 }}
               >
-                Reset filters
+                {t.app.resetFilters}
               </button>
             </div>
           ) : (
@@ -873,18 +876,18 @@ export const App: React.FC = () => {
           )}
           <footer className="app-footer">
             <span>
-              Library generated from{' '}
+              {t.app.footerLibPrefix}
               <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
                 queengooborg/Bambu-Lab-RFID-Library
               </a>
-              {catalog ? ` (${catalog.stats.bundledUidCount} verified UIDs bundled offline)` : ''}
+              {catalog ? t.app.footerBundled(catalog.stats.bundledUidCount) : ''}
             </span>
             <span>
-              Powered by{' '}
+              {t.app.footerPoweredBy}
               <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
                 chameleon-ultra.js
-              </a>{' '}
-              · Runs 100% locally in your browser
+              </a>
+              {t.app.footerRunsLocally}
             </span>
           </footer>
         </section>
@@ -895,11 +898,11 @@ export const App: React.FC = () => {
             role="separator"
             tabIndex={0}
             aria-orientation="vertical"
-            aria-label="Resize filament library and inspector panes"
+            aria-label={t.app.resizerAriaLabel}
             aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
             aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
             aria-valuenow={Math.round((writerRatio ?? 0.35) * 100)}
-            title="Drag to resize panes (double-click to reset)"
+            title={t.app.resizerTitle}
             onPointerDown={handleSplitPointerDown}
             onPointerMove={handleSplitPointerMove}
             onPointerUp={finishSplitDrag}
@@ -974,11 +977,11 @@ export const App: React.FC = () => {
           type="button"
           className="back-to-top-pill"
           onClick={handleScrollToTop}
-          aria-label="Scroll back to top"
-          title="Back to top"
+          aria-label={t.app.backToTopAria}
+          title={t.app.backToTopTitle}
         >
           <ArrowUp size={15} />
-          <span>Top</span>
+          <span>{t.app.backToTop}</span>
         </button>
       )}
 
@@ -988,7 +991,7 @@ export const App: React.FC = () => {
           type="button"
           className="writer-collapsed-pill"
           onClick={() => setWriterOpen(true)}
-          aria-label={`Open inspector for ${collapsedLabel}`}
+          aria-label={t.app.openInspectorFor(collapsedLabel)}
         >
           <span
             className="writer-collapsed-swatch"
@@ -1021,7 +1024,7 @@ export const App: React.FC = () => {
         onImport={(entry) => {
           setCustomDump(entry)
           setProgress(null)
-          addLog('success', `Imported custom dump: ${entry.name} (${entry.meta.uid}).`)
+          addLog('success', t.app.importedLog(entry.name, entry.meta.uid))
           setGuideOpen(false)
           setWriterOpen(true)
         }}

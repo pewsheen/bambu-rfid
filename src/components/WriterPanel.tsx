@@ -37,6 +37,7 @@ import {
   shareOrDownloadFile,
   triggerFileDownload,
 } from '../lib/bambuRfid'
+import { useI18n } from '../i18n'
 import { SpoolSwatch } from './SpoolSwatch'
 import { Spool3D } from './Spool3D'
 import { Spool3DModal } from './Spool3DModal'
@@ -106,6 +107,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   open,
   onClose,
 }) => {
+  const { t } = useI18n()
   const [confirmSealCheck, setConfirmSealCheck] = useState(false)
   const [show3DModal, setShow3DModal] = useState(false)
   const [cuguiStatus, setCuguiStatus] = useState<string | null>(null)
@@ -130,12 +132,12 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
     ? customDump.name
     : filament
       ? filament.colorName
-      : 'Select a filament'
+      : t.writer.selectFilament
   const displayEyebrow = customDump
-    ? `Custom ${customDump.sourceFormat.toUpperCase()} Dump`
+    ? t.writer.customDumpEyebrow(customDump.sourceFormat.toUpperCase())
     : filament
       ? `${filament.category} · ${filament.subtype}`
-      : 'Writer Studio'
+      : t.writer.writerStudio
   const colors = customDump
     ? customDump.meta.colors
     : selectedVariant
@@ -178,9 +180,9 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
     })
     const outcome = await shareOrDownloadFile(json, filename, 'application/json', preferShare)
     if (outcome === 'shared') {
-      setCuguiStatus(`Save ${filename} (e.g. to Files), then open Chameleon Ultra GUI → Saved Cards → + to import.`)
+      setCuguiStatus(t.writer.cuguiShared(filename))
     } else if (outcome === 'downloaded') {
-      setCuguiStatus(`Saved ${filename} — open Chameleon Ultra GUI → Saved Cards → + to import.`)
+      setCuguiStatus(t.writer.cuguiDownloaded(filename))
     }
   }
 
@@ -206,7 +208,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
       />
       <aside
         className={`writer-panel ${open ? 'open' : ''}`}
-        aria-label="Tag writer inspector"
+        aria-label={t.writer.ariaLabel}
         aria-hidden={!open}
       >
         <div className="writer-panel-header">
@@ -225,15 +227,15 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                 <span className="writer-panel-header-text">{displayTitle}</span>
               </>
             ) : (
-              <span className="writer-panel-header-text">Inspector</span>
+              <span className="writer-panel-header-text">{t.writer.inspector}</span>
             )}
           </div>
           <button
             id="btn-collapse-writer"
             type="button"
             className="icon-btn square writer-collapse-btn"
-            aria-label="Collapse inspector panel"
-            title="Collapse inspector panel"
+            aria-label={t.writer.collapsePanel}
+            title={t.writer.collapsePanel}
             onClick={onClose}
           >
             <PanelRightClose size={15} className="writer-close-icon-desktop" />
@@ -245,9 +247,11 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
           {!filament && !customDump ? (
             <div style={{ padding: '24px 8px', textAlign: 'center', color: 'var(--text-muted)' }}>
               <Radio size={28} style={{ opacity: 0.45, marginBottom: 8 }} />
-              <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)' }}>Choose a filament to write</p>
+              <p style={{ margin: 0, fontWeight: 600, color: 'var(--text)' }}>{t.writer.emptyTitle}</p>
               <p style={{ margin: '6px 0 0', fontSize: 12.5 }}>
-                Pick any Bambu filament from the library, or import your own <code>.bin</code>, <code>.json</code>, or <code>.nfc</code> dump.
+                {t.writer.emptyDescBefore}
+                <code>.bin</code>, <code>.json</code>, <code>.nfc</code>
+                {t.writer.emptyDescEnd}
               </p>
             </div>
           ) : (
@@ -285,7 +289,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                     <button
                       type="button"
                       className="icon-btn square"
-                      title="Remove custom dump"
+                      title={t.writer.removeCustom}
                       onClick={onClearCustom}
                     >
                       <X size={15} />
@@ -295,7 +299,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       type="button"
                       className={`icon-btn square ${favorite ? 'active' : ''}`}
                       style={favorite ? { color: '#eab308' } : undefined}
-                      title={favorite ? 'Remove favorite' : 'Add favorite'}
+                      title={favorite ? t.writer.removeFav : t.writer.addFav}
                       onClick={onToggleFavorite}
                     >
                       <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
@@ -310,7 +314,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                   {filament.variants.length > 1 && (
                     <>
                       <div className="section-label">
-                        <span>Variant ({filament.variants.length})</span>
+                        <span>{t.writer.variant(filament.variants.length)}</span>
                       </div>
                       <select
                         id="select-variant"
@@ -320,9 +324,9 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       >
                         {filament.variants.map((v, i) => (
                           <option key={`${v.variantId}-${v.weightGrams}-${v.colorRgba}-${i}`} value={i}>
-                            {v.variantId || 'Standard'} · {v.weightGrams}g · {v.diameterMm}mm
-                            {v.colors.length > 1 ? ' · Dual Color' : ''}
-                            {` (${v.uids.length} UID${v.uids.length > 1 ? 's' : ''})`}
+                            {v.variantId || t.app.standard} · {v.weightGrams}g · {v.diameterMm}mm
+                            {v.colors.length > 1 ? ` · ${t.writer.dualColor}` : ''}
+                            {` (${v.uids.length} UID)`}
                           </option>
                         ))}
                       </select>
@@ -330,9 +334,9 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                   )}
 
                   <div className="section-label" style={{ marginTop: filament.variants.length > 1 ? 4 : 0 }}>
-                    <span>Tag UID / Serial</span>
+                    <span>{t.writer.uidLabel}</span>
                     <span className="mono" style={{ fontSize: 10.5, fontWeight: 500 }}>
-                      {selectedVariant.uids.length} bundled ({selectedVariant.totalSourceScans} scanned)
+                      {t.writer.uidCounts(selectedVariant.uids.length, selectedVariant.totalSourceScans)}
                     </span>
                   </div>
                   <div className="uid-row">
@@ -352,7 +356,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       <button
                         type="button"
                         className="icon-btn square"
-                        title="Cycle to next verified UID (useful for multiple spools in the same AMS)"
+                        title={t.writer.cycleUidTitle}
                         onClick={() => onChangeUid((uidIndex + 1) % selectedVariant.uids.length)}
                       >
                         <RefreshCw size={14} />
@@ -366,14 +370,14 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
               {activeMeta && (
                 <div className="panel-section">
                   <div className="section-label">
-                    <span>Decoded Tag Specs</span>
+                    <span>{t.writer.decodedSpecs}</span>
                     <span className="mono" style={{ fontSize: 10.5 }}>
                       {formatProductionDate(prodDate)}
                     </span>
                   </div>
                   <div className="spec-grid">
                     <div className="spec-cell">
-                      <span className="spec-key">Hotend Temp</span>
+                      <span className="spec-key">{t.writer.hotendTemp}</span>
                       <span className="spec-val">
                         {activeMeta.minHotendC && activeMeta.maxHotendC
                           ? `${activeMeta.minHotendC}–${activeMeta.maxHotendC} °C`
@@ -381,32 +385,32 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       </span>
                     </div>
                     <div className="spec-cell">
-                      <span className="spec-key">Bed Temp</span>
+                      <span className="spec-key">{t.writer.bedTemp}</span>
                       <span className="spec-val">{activeMeta.bedTempC ? `${activeMeta.bedTempC} °C` : '—'}</span>
                     </div>
                     <div className="spec-cell">
-                      <span className="spec-key">Drying Profile</span>
+                      <span className="spec-key">{t.writer.dryingProfile}</span>
                       <span className="spec-val">
                         {activeMeta.dryingTempC
                           ? `${activeMeta.dryingTempC} °C / ${activeMeta.dryingTimeH}h`
-                          : 'None'}
+                          : t.writer.dryingNone}
                       </span>
                     </div>
                     <div className="spec-cell">
-                      <span className="spec-key">Spool Weight</span>
+                      <span className="spec-key">{t.writer.spoolWeight}</span>
                       <span className="spec-val">
                         {activeMeta.weightGrams ? `${activeMeta.weightGrams} g` : '—'}
                         {activeMeta.filamentLengthM ? ` · ${activeMeta.filamentLengthM} m` : ''}
                       </span>
                     </div>
                     <div className="spec-cell">
-                      <span className="spec-key">Diameter / Nozzle</span>
+                      <span className="spec-key">{t.writer.diameterNozzle}</span>
                       <span className="spec-val">
                         {activeMeta.diameterMm} mm / {activeMeta.nozzleDiameterMm} mm
                       </span>
                     </div>
                     <div className="spec-cell">
-                      <span className="spec-key">Spool Width</span>
+                      <span className="spec-key">{t.writer.spoolWidth}</span>
                       <span className="spec-val">
                         {activeMeta.spoolWidthMm ? `${activeMeta.spoolWidthMm} mm` : '—'}
                       </span>
@@ -422,10 +426,10 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       {activeMeta.aclValid ? <CheckCircle2 size={11} /> : <XCircle size={11} />} ACL 87878769
                     </span>
                     <span className={`verify-pill ${activeMeta.keysMatchKdf ? '' : 'bad'}`}>
-                      {activeMeta.keysMatchKdf ? <CheckCircle2 size={11} /> : <XCircle size={11} />} HKDF Keys
+                      {activeMeta.keysMatchKdf ? <CheckCircle2 size={11} /> : <XCircle size={11} />} {t.writer.hkdfKeys}
                     </span>
                     <span className={`verify-pill ${activeMeta.signaturePresent ? '' : 'bad'}`}>
-                      {activeMeta.signaturePresent ? <CheckCircle2 size={11} /> : <XCircle size={11} />} RSA-2048 Sig
+                      {activeMeta.signaturePresent ? <CheckCircle2 size={11} /> : <XCircle size={11} />} {t.writer.rsaSig}
                     </span>
                   </div>
 
@@ -442,9 +446,9 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
               {isIosCuguiFlow ? (
                 <div className="panel-section">
                   <div className="section-label">
-                    <span>Chameleon Ultra GUI</span>
+                    <span>{t.writer.iosCardTitle}</span>
                     <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
-                      iOS Safari · Zero Expiration
+                      {t.writer.iosCardMeta}
                     </span>
                   </div>
 
@@ -456,7 +460,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                     onClick={() => void handleExportCugui(true)}
                   >
                     <Download size={16} />
-                    Save for Chameleon GUI (.json)
+                    {t.writer.saveForCugui}
                   </button>
 
                   {cuguiStatus && (
@@ -468,34 +472,48 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
 
                   <ol className="cugui-steps">
                     <li>
-                      Tap <strong>Save for Chameleon GUI</strong> and save the file (e.g. <strong>Save to Files</strong>).
+                      {t.writer.cuguiStep1Before}
+                      <strong>{t.writer.cuguiStep1Btn}</strong>
+                      {t.writer.cuguiStep1Mid}
+                      <strong>{t.writer.cuguiStep1Files}</strong>
+                      {t.writer.cuguiStep1End}
                     </li>
                     <li>
-                      Open{' '}
+                      {t.writer.cuguiStep2Before}
                       <a
                         href="https://apps.apple.com/app/chameleon-ultra-gui/id6462919364"
                         target="_blank"
                         rel="noreferrer"
                       >
                         <strong>Chameleon Ultra GUI</strong> <ExternalLink size={10} style={{ verticalAlign: 'middle' }} />
-                      </a>{' '}
-                      → <strong>Saved Cards</strong> → <strong>+</strong> and import the saved <code>.json</code> file. Name &amp; color load automatically.
+                      </a>
+                      {t.writer.cuguiStep2After}
+                      <strong>{t.writer.cuguiStep2SavedCards}</strong> → <strong>+</strong>
+                      {t.writer.cuguiStep2Import}
+                      <code>.json</code>
+                      {t.writer.cuguiStep2End}
                     </li>
                     <li>
-                      Tap the card → <strong>Write to Tag</strong> (use <strong>FUID</strong> for Bambu AMS) or assign it to an <strong>Emulator Slot</strong>.
+                      {t.writer.cuguiStep3Before}
+                      <strong>{t.writer.cuguiStep3Write}</strong>
+                      {t.writer.cuguiStep3Mid}
+                      <strong>{t.writer.cuguiStep3Fuid}</strong>
+                      {t.writer.cuguiStep3Or}
+                      <strong>{t.writer.cuguiStep3Slot}</strong>
+                      {t.writer.cuguiStep3End}
                     </li>
                   </ol>
                 </div>
               ) : (
                 <div className="panel-section">
                   <div className="section-label">
-                    <span>Write Target</span>
+                    <span>{t.writer.writeTarget}</span>
                     <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
-                      LED side of Chameleon
+                      {t.writer.ledSideHint}
                     </span>
                   </div>
 
-                  <div className="segmented" role="tablist" aria-label="Write target mode">
+                  <div className="segmented" role="tablist" aria-label={t.writer.writeModeAriaLabel}>
                     <button
                       id="mode-fuid-gen2"
                       role="tab"
@@ -504,7 +522,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       className={`seg-btn ${writeMode === 'fuid-gen2' ? 'active' : ''}`}
                       onClick={() => onChangeWriteMode('fuid-gen2')}
                     >
-                      FUID / Gen2
+                      {t.writer.modeFuid}
                     </button>
                     <button
                       id="mode-gen1a-ufuid"
@@ -514,7 +532,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       className={`seg-btn ${writeMode === 'gen1a-ufuid' ? 'active' : ''}`}
                       onClick={() => onChangeWriteMode('gen1a-ufuid')}
                     >
-                      UFUID / Gen1a
+                      {t.writer.modeUfuid}
                     </button>
                     <button
                       id="mode-emu-slot"
@@ -524,20 +542,26 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       className={`seg-btn ${writeMode === 'emu-slot' ? 'active' : ''}`}
                       onClick={() => onChangeWriteMode('emu-slot')}
                     >
-                      Emulator Slot
+                      {t.writer.modeEmu}
                     </button>
                   </div>
 
                   {writeMode === 'fuid-gen2' && (
                     <div className="mode-hint">
-                      Writes Sectors 1–15 and Sector 0 data blocks first, then <strong>Block 0 (UID)</strong>, and finally Sector 0 keys/ACL. Best for write-once <strong>FUID</strong> tags (recommended for Bambu AMS).
+                      {t.writer.hintFuidBefore}
+                      <strong>{t.writer.hintFuidBlock0}</strong>
+                      {t.writer.hintFuidMid}
+                      <strong>FUID</strong>
+                      {t.writer.hintFuidAfter}
                     </div>
                   )}
 
                   {writeMode === 'gen1a-ufuid' && (
                     <>
                       <div className="mode-hint warn">
-                        Plain Gen1a tags are rejected by Bambu AMS. Only use <strong>UFUID</strong> (sealable) tags and seal them after verifying.
+                        {t.writer.hintUfuidBefore}
+                        <strong>UFUID</strong>
+                        {t.writer.hintUfuidAfter}
                       </div>
                       <label className="checkbox-row">
                         <input
@@ -545,7 +569,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                           checked={sealUfuidAfterWrite}
                           onChange={(e) => onToggleSealAfterWrite(e.target.checked)}
                         />
-                        <span>Seal UFUID after 64/64 verify (required for AMS)</span>
+                        <span>{t.writer.sealAfterVerify}</span>
                       </label>
                       {sealUfuidAfterWrite && (
                         <label className="checkbox-row" style={{ color: 'var(--warn)', fontWeight: 500 }}>
@@ -554,7 +578,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                             checked={confirmSealCheck}
                             onChange={(e) => setConfirmSealCheck(e.target.checked)}
                           />
-                          <span>I understand sealing permanently locks Block 0 / magic backdoor.</span>
+                          <span>{t.writer.sealConfirmText}</span>
                         </label>
                       )}
                     </>
@@ -562,9 +586,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
 
                   {writeMode === 'emu-slot' && (
                     <>
-                      <div className="mode-hint">
-                        Uploads this complete Bambu tag into an onboard Chameleon Ultra HF slot and switches to Emulator mode — great for testing without blank tags.
-                      </div>
+                      <div className="mode-hint">{t.writer.hintEmu}</div>
                       <div className="slot-grid">
                         {[0, 1, 2, 3, 4, 5, 6, 7].map((s) => (
                           <button
@@ -573,7 +595,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                             className={`slot-btn ${emuSlot === s ? 'active' : ''}`}
                             onClick={() => onChangeEmuSlot(s)}
                           >
-                            Slot {s + 1}
+                            {t.writer.slot(s + 1)}
                           </button>
                         ))}
                       </div>
@@ -604,10 +626,10 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                         className="btn btn-secondary btn-lg"
                         disabled={!device || busy}
                         onClick={onDetectTag}
-                        title="Non-destructively inspect the tag on Chameleon Ultra"
+                        title={t.writer.detectTitle}
                       >
                         <ScanLine size={16} />
-                        Detect
+                        {t.writer.detect}
                       </button>
                     )}
                     <button
@@ -625,8 +647,8 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                         <Zap size={16} />
                       )}
                       {writeMode === 'emu-slot'
-                        ? `Load into Slot ${emuSlot + 1}`
-                        : 'Write & Verify Tag'}
+                        ? t.writer.loadIntoSlot(emuSlot + 1)
+                        : t.writer.writeAndVerify}
                     </button>
                   </div>
 
@@ -635,15 +657,15 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       type="button"
                       className="btn btn-warn btn-sm btn-full"
                       onClick={onSealOnly}
-                      title="Send UFUID seal sequence to an already-written UFUID tag"
+                      title={t.writer.sealOnlyTitle}
                     >
-                      <Lock size={13} /> Seal Placed UFUID Tag Only…
+                      <Lock size={13} /> {t.writer.sealOnly}
                     </button>
                   )}
 
                   {!device && (
                     <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-faint)', textAlign: 'center' }}>
-                      Connect your Chameleon Ultra above via USB or Bluetooth to write tags.
+                      {t.writer.connectPrompt}
                     </p>
                   )}
 
@@ -671,7 +693,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                   {logs.length > 0 && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                       <div className="section-label">
-                        <span>Activity Log</span>
+                        <span>{t.writer.activityLog}</span>
                         <button
                           type="button"
                           onClick={onClearLogs}
@@ -686,7 +708,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                             fontSize: 11,
                           }}
                         >
-                          <Trash2 size={11} /> Clear
+                          <Trash2 size={11} /> {t.writer.clear}
                         </button>
                       </div>
                       <div className="log-console" role="log" aria-live="polite">
@@ -706,7 +728,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
               {/* Export Section */}
               <div className="panel-section">
                 <div className="section-label">
-                  <span>{isIosCuguiFlow ? 'Other Export Formats' : 'Export Tag Files'}</span>
+                  <span>{isIosCuguiFlow ? t.writer.otherExportFormats : t.writer.exportTagFiles}</span>
                 </div>
                 <div className="export-stack">
                   {!isIosCuguiFlow && (
@@ -716,9 +738,9 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       className="btn btn-secondary btn-sm btn-full"
                       disabled={!activeBytes}
                       onClick={() => void handleExportCugui(false)}
-                      title="Native Chameleon Ultra GUI saved-card JSON (imports with name & color)"
+                      title={t.writer.exportCuguiTitle}
                     >
-                      <Download size={12} /> Save for Chameleon GUI (.json)
+                      <Download size={12} /> {t.writer.saveForCugui}
                     </button>
                   )}
                   <div className="export-grid">
@@ -735,7 +757,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       className="btn btn-secondary btn-sm"
                       disabled={!activeBytes}
                       onClick={() => handleExport('json')}
-                      title="Proxmark3 mfc v2 JSON dump"
+                      title={t.writer.exportPm3Title}
                     >
                       <Download size={12} /> PM3
                     </button>
@@ -753,7 +775,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       disabled={!activeBytes}
                       onClick={() => handleExport('key')}
                     >
-                      <Download size={12} /> keys
+                      <Download size={12} /> {t.writer.keys}
                     </button>
                   </div>
                 </div>

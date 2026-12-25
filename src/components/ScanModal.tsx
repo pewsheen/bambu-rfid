@@ -4,6 +4,8 @@ import type { DeviceInfo, TagInspection } from '../types'
 import { formatProductionDate, formatUidSpaced, triggerFileDownload } from '../lib/bambuRfid'
 import { SpoolSwatch } from './SpoolSwatch'
 
+import { useI18n } from '../i18n'
+
 interface ScanModalProps {
   open: boolean
   onClose: () => void
@@ -25,20 +27,21 @@ export const ScanModal: React.FC<ScanModalProps> = ({
   onScan,
   onMatchInLibrary,
 }) => {
+  const { t } = useI18n()
   if (!open) return null
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Scan RFID Tag">
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={t.scan.ariaLabel}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 className="modal-title">Scan &amp; Identify Physical Tag</h3>
-          <button type="button" className="icon-btn square" onClick={onClose} aria-label="Close scan dialog">
+          <h3 className="modal-title">{t.scan.title}</h3>
+          <button type="button" className="icon-btn square" onClick={onClose} aria-label={t.scan.closeAria}>
             <X size={16} />
           </button>
         </div>
 
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-          Place a blank magic tag or an existing Bambu Lab spool tag flat against the front (LED side) of your Chameleon Ultra.
+          {t.scan.desc}
         </p>
 
         <div style={{ display: 'flex', gap: 8 }}>
@@ -49,22 +52,22 @@ export const ScanModal: React.FC<ScanModalProps> = ({
             onClick={() => onScan(false)}
           >
             {scanning ? <Loader2 size={15} className="spinner" /> : <ScanLine size={15} />}
-            Quick Identify
+            {t.scan.quickIdentify}
           </button>
           <button
             type="button"
             className="btn btn-secondary"
             disabled={!device || scanning}
             onClick={() => onScan(true)}
-            title="Read all 64 blocks if tag is a Bambu tag"
+            title={t.scan.fullReadTitle}
           >
-            Full Read
+            {t.scan.fullRead}
           </button>
         </div>
 
         {!device && (
           <div className="inline-alert info">
-            Connect your Chameleon Ultra via USB Serial or Bluetooth LE before scanning.
+            {t.scan.connectFirst}
           </div>
         )}
 
@@ -84,17 +87,17 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                 </span>
               </div>
               <div className="spec-cell">
-                <span className="spec-key">Gen1a/UFUID Backdoor</span>
-                <span className="spec-val">{result.gen1aUnlocked ? 'Unlocked (0x40)' : 'No'}</span>
+                <span className="spec-key">{t.scan.backdoor}</span>
+                <span className="spec-val">{result.gen1aUnlocked ? t.scan.unlocked : t.scan.no}</span>
               </div>
               <div className="spec-cell">
-                <span className="spec-key">Sector 0 Key</span>
+                <span className="spec-key">{t.scan.sector0Key}</span>
                 <span className="spec-val">
                   {result.bambuKeySector0
-                    ? 'Bambu HKDF'
+                    ? t.scan.keyBambu
                     : result.defaultKeySector0
-                      ? 'Default FF..FF'
-                      : 'Custom / Locked'}
+                      ? t.scan.keyDefault
+                      : t.scan.keyLocked}
                 </span>
               </div>
             </div>
@@ -114,7 +117,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                   </div>
                   <div style={{ fontSize: 11.5, color: 'var(--text-faint)', marginTop: 2 }} className="mono">
                     {result.bambuMeta.colors.join(' / ')}
-                    {result.readBlocks ? ` · read ${result.readBlocks} blocks` : ''}
+                    {result.readBlocks ? t.scan.readBlocks(result.readBlocks) : ''}
                   </div>
                 </div>
               </div>
@@ -130,7 +133,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                     onClose()
                   }}
                 >
-                  <Search size={13} /> Find in Library
+                  <Search size={13} /> {t.scan.findInLibrary}
                 </button>
               )}
               {result.rawDump && (
@@ -139,7 +142,7 @@ export const ScanModal: React.FC<ScanModalProps> = ({
                   className="btn btn-outline btn-sm"
                   onClick={() => triggerFileDownload(result.rawDump!, `hf-mf-${result.uid}-scan.bin`)}
                 >
-                  <Download size={13} /> Save .bin
+                  <Download size={13} /> {t.scan.saveBin}
                 </button>
               )}
             </div>

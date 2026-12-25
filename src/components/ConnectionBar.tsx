@@ -12,6 +12,7 @@ import {
   Usb,
 } from 'lucide-react'
 import type { DeviceInfo, PlatformCapabilities, TransportType } from '../types'
+import { useI18n } from '../i18n'
 
 const IOS_BANNER_STORAGE_KEY = 'bambu-rfid:ios-banner-collapsed'
 
@@ -45,6 +46,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
   onDisconnect,
   onDismissError,
 }) => {
+  const { t } = useI18n()
   const [iosBannerCollapsed, setIosBannerCollapsed] = React.useState<boolean>(
     readInitialIosBannerCollapsed,
   )
@@ -64,7 +66,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
   const showIosCuguiFlow = platform.isIOS && !platform.hasWebBluetooth && !device
 
   return (
-    <section className="conn-strip" id="connection-section" aria-label="Chameleon Ultra connection">
+    <section className="conn-strip" id="connection-section" aria-label={t.conn.ariaLabel}>
       {showIosCuguiFlow && iosBannerCollapsed ? (
         <div
           className="conn-card ios-cugui"
@@ -100,7 +102,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                   whiteSpace: 'nowrap',
                 }}
               >
-                iOS Safari · Chameleon Ultra GUI
+                {t.conn.iosCollapsedTitle}
               </span>
             </div>
           </div>
@@ -111,10 +113,10 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
             className="icon-btn"
             style={{ height: 28, padding: '0 9px', fontSize: 12, flexShrink: 0 }}
             aria-expanded={false}
-            aria-label="Expand iOS Bluetooth notice"
+            aria-label={t.conn.expandIosNotice}
             onClick={toggleIosBanner}
           >
-            <span>Details</span>
+            <span>{t.conn.details}</span>
             <ChevronDown size={14} />
           </button>
         </div>
@@ -135,9 +137,9 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
               {device ? (
                 <>
                   <div className="conn-title">
-                    <span>{device.deviceType} connected</span>
+                    <span>{t.conn.connectedSuffix(device.deviceType)}</span>
                     <span className="code-chip">
-                      {device.transport === 'serial' ? 'USB Serial' : 'Bluetooth LE'}
+                      {device.transport === 'serial' ? t.conn.usbSerial : t.conn.ble}
                     </span>
                   </div>
                   <div className="conn-meta-row">
@@ -151,21 +153,26 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                       </span>
                     )}
                     <span className="conn-meta-item">
-                      Mode: <strong>{device.mode === 'reader' ? 'Reader' : 'Emulator'}</strong>
+                      {t.conn.modeLabel}:{' '}
+                      <strong>{device.mode === 'reader' ? t.conn.modeReader : t.conn.modeEmulator}</strong>
                     </span>
                     {device.activeSlot !== null && (
-                      <span className="conn-meta-item">Slot {device.activeSlot + 1}</span>
+                      <span className="conn-meta-item">{t.conn.slot(device.activeSlot + 1)}</span>
                     )}
                   </div>
                 </>
               ) : showIosCuguiFlow ? (
                 <>
                   <div className="conn-title">
-                    <span>iOS Safari Mode · Chameleon Ultra GUI</span>
-                    <span className="code-chip">Zero Expiration</span>
+                    <span>{t.conn.iosTitle}</span>
+                    <span className="code-chip">{t.conn.zeroExpiration}</span>
                   </div>
                   <div className="conn-desc">
-                    Safari blocks Web Bluetooth, so pick any filament below and tap <strong>Save for Chameleon GUI</strong> to save a ready-to-import <code>.json</code> card (with name &amp; color), then import it in{' '}
+                    {t.conn.iosDescBeforeBtn}
+                    <strong>{t.conn.iosDescSaveBtn}</strong>
+                    {t.conn.iosDescMiddle}
+                    <code>.json</code>
+                    {t.conn.iosDescAfterCode}
                     <a
                       href="https://apps.apple.com/app/chameleon-ultra-gui/id6462919364"
                       target="_blank"
@@ -173,7 +180,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                     >
                       Chameleon Ultra GUI <ExternalLink size={11} style={{ verticalAlign: 'middle' }} />
                     </a>
-                    . Prefer direct BLE in-browser? Use{' '}
+                    {t.conn.iosDescPreferBle}
                     <a
                       href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
                       target="_blank"
@@ -186,17 +193,17 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                 </>
               ) : (
                 <>
-                  <div className="conn-title">Connect Chameleon Ultra</div>
+                  <div className="conn-title">{t.conn.connectTitle}</div>
                   <div className="conn-desc">
                     {platform.isBluefy
-                      ? 'Bluefy detected — tap Connect Bluetooth to pair with your Chameleon Ultra.'
+                      ? t.conn.descBluefy
                       : platform.hasWebSerial && platform.hasWebBluetooth
-                        ? 'Use USB Serial (recommended for fastest writes on Mac/PC) or Bluetooth LE.'
+                        ? t.conn.descBoth
                         : platform.hasWebBluetooth
-                          ? 'Bluetooth LE is ready in this browser.'
+                          ? t.conn.descBleOnly
                           : platform.hasWebSerial
-                            ? 'USB Serial is ready in this browser.'
-                            : 'Use Chrome or Edge on Mac/PC for USB Serial & Bluetooth LE, or Safari + Chameleon Ultra GUI on iOS.'}
+                            ? t.conn.descSerialOnly
+                            : t.conn.descUnsupported}
                   </div>
                 </>
               )}
@@ -218,7 +225,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                 className="btn btn-outline btn-sm"
                 onClick={onDisconnect}
               >
-                <Unplug size={14} /> Disconnect
+                <Unplug size={14} /> {t.conn.disconnect}
               </button>
             ) : showIosCuguiFlow ? (
               <>
@@ -230,7 +237,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Get Chameleon GUI <ExternalLink size={13} />
+                  {t.conn.getCugui} <ExternalLink size={13} />
                 </a>
                 <button
                   id="btn-toggle-ios-banner"
@@ -239,8 +246,8 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                   style={{ width: 31, minWidth: 31, padding: 0, flexShrink: 0 }}
                   aria-expanded={true}
                   aria-controls="ios-cugui-details"
-                  aria-label="Collapse iOS Bluetooth notice"
-                  title="Collapse iOS Bluetooth notice"
+                  aria-label={t.conn.collapseIosNotice}
+                  title={t.conn.collapseIosNotice}
                   onClick={toggleIosBanner}
                 >
                   <ChevronUp size={15} />
@@ -254,14 +261,10 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                   className="btn btn-primary btn-sm"
                   disabled={!platform.hasWebSerial || Boolean(connecting)}
                   onClick={() => onConnect('serial')}
-                  title={
-                    platform.hasWebSerial
-                      ? 'Connect via USB cable (Web Serial)'
-                      : 'Web Serial requires Chrome or Edge on desktop'
-                  }
+                  title={platform.hasWebSerial ? t.conn.connectUsbTitle : t.conn.connectUsbUnavailable}
                 >
                   {connecting === 'serial' ? <Loader2 size={14} className="spinner" /> : <Usb size={14} />}
-                  Connect USB
+                  {t.conn.connectUsb}
                 </button>
                 <button
                   id="btn-connect-ble"
@@ -269,14 +272,10 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                   className="btn btn-secondary btn-sm"
                   disabled={!platform.hasWebBluetooth || Boolean(connecting)}
                   onClick={() => onConnect('ble')}
-                  title={
-                    platform.hasWebBluetooth
-                      ? 'Connect via Bluetooth LE (Web Bluetooth)'
-                      : 'Web Bluetooth unavailable (use Chrome/Edge on desktop or Bluefy on iOS)'
-                  }
+                  title={platform.hasWebBluetooth ? t.conn.connectBleTitle : t.conn.connectBleUnavailable}
                 >
                   {connecting === 'ble' ? <Loader2 size={14} className="spinner" /> : <Bluetooth size={14} />}
-                  Connect BLE
+                  {t.conn.connectBle}
                 </button>
               </>
             )}
@@ -293,7 +292,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
             style={{ background: 'transparent', color: 'inherit', padding: '0 6px', height: 24 }}
             onClick={onDismissError}
           >
-            Dismiss
+            {t.conn.dismiss}
           </button>
         </div>
       )}

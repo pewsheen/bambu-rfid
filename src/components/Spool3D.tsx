@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { Pause, Play, RotateCcw } from 'lucide-react'
 import { SpoolSwatch } from './SpoolSwatch'
+import { useI18n } from '../i18n'
 
 export type SpoolGuideViewMode = 'full' | 'cutaway' | 'core'
 export type SpoolGuideFocusTarget = 'hero' | 'inner-tag' | 'side' | 'core' | 'rim-warning'
@@ -1580,6 +1581,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
   onRequestFullscreen,
   guide,
 }) => {
+  const { t } = useI18n()
   const mountRef = useRef<HTMLDivElement | null>(null)
   const dynamicRef = useRef<DynamicRefs | null>(null)
   const guideRef = useRef<GuideRefs | null>(null)
@@ -2480,7 +2482,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     return (
       <div className="spool3d-fallback" style={{ height }}>
         <SpoolSwatch colors={colors} alpha={alpha} size={Math.min(height - 30, 120)} label={materialLabel} />
-        <span style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>WebGL unavailable — showing 2D swatch</span>
+        <span style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>{t.spool3d.webglUnavailable}</span>
       </div>
     )
   }
@@ -2490,13 +2492,13 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       className={`spool3d-stage ${fullscreen ? 'fullscreen' : ''}`}
       style={fullscreen ? undefined : { height }}
     >
-      <div ref={mountRef} className="spool3d-canvas-host" aria-label={`Interactive 3D spool preview for ${materialLabel}`} />
+      <div ref={mountRef} className="spool3d-canvas-host" aria-label={t.spool3d.canvasAria(materialLabel)} />
 
       <div className="spool3d-controls">
         <button
           type="button"
           className="spool3d-ctrl-btn"
-          title={autoRotate ? 'Pause spin' : 'Auto-spin'}
+          title={autoRotate ? t.spool3d.pauseSpin : t.spool3d.autoSpin}
           onClick={() => setAutoRotate((v) => !v)}
         >
           {autoRotate ? <Pause size={13} /> : <Play size={13} />}
@@ -2504,7 +2506,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
         <button
           type="button"
           className="spool3d-ctrl-btn"
-          title="Reset 3D angle"
+          title={t.spool3d.resetAngle}
           onClick={() => resetFnRef.current?.()}
         >
           <RotateCcw size={13} />
@@ -2516,13 +2518,13 @@ export const Spool3D: React.FC<Spool3DProps> = ({
             className="spool3d-ctrl-btn text"
             onClick={onRequestFullscreen}
           >
-            3D View
+            {t.spool3d.view3d}
           </button>
         )}
       </div>
 
       <div className="spool3d-hint">
-        {hasGuide ? 'Drag to spin 360°+ · Scroll/pinch to zoom' : 'Drag to spin freely (360°+)'}
+        {hasGuide ? t.spool3d.hintGuide : t.spool3d.hintDefault}
       </div>
     </div>
   )

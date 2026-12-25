@@ -3,6 +3,8 @@ import { FileUp, X } from 'lucide-react'
 import type { CustomDumpEntry } from '../types'
 import { parseAndVerifyBambuDump, parseImportedDumpFile } from '../lib/bambuRfid'
 
+import { useI18n } from '../i18n'
+
 interface ImportCustomModalProps {
   open: boolean
   onClose: () => void
@@ -14,6 +16,7 @@ export const ImportCustomModal: React.FC<ImportCustomModalProps> = ({
   onClose,
   onImport,
 }) => {
+  const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [dragover, setDragover] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -46,17 +49,19 @@ export const ImportCustomModal: React.FC<ImportCustomModalProps> = ({
   }
 
   return (
-    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label="Import custom dump">
+    <div className="modal-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={t.importModal.ariaLabel}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 className="modal-title">Import Custom Tag Dump</h3>
-          <button type="button" className="icon-btn square" onClick={onClose} aria-label="Close import dialog">
+          <h3 className="modal-title">{t.importModal.title}</h3>
+          <button type="button" className="icon-btn square" onClick={onClose} aria-label={t.importModal.closeAria}>
             <X size={16} />
           </button>
         </div>
 
         <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
-          Load any MIFARE Classic 1K dump (<code>1024</code> bytes) from Proxmark3 or Flipper Zero. BCC, access bits, HKDF keys, and RSA signature are validated before writing.
+          {t.importModal.descBefore}
+          <code>1024</code>
+          {t.importModal.descAfter}
         </p>
 
         <input
@@ -88,10 +93,10 @@ export const ImportCustomModal: React.FC<ImportCustomModalProps> = ({
         >
           <FileUp size={26} style={{ color: 'var(--accent)', marginBottom: 6 }} />
           <div style={{ fontWeight: 600, fontSize: 13.5 }}>
-            {loading ? 'Validating dump…' : 'Drop .bin, .json, or .nfc file here'}
+            {loading ? t.importModal.validating : t.importModal.dropPrompt}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 3 }}>
-            or click to browse from your Mac, PC, or iPhone Files
+            {t.importModal.browsePrompt}
           </div>
         </div>
 
