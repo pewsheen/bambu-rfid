@@ -24,6 +24,7 @@ import { guideEn, type GuideCopy } from '../i18n/guide/en'
 import { guideZhHant } from '../i18n/guide/zhHant'
 import { guideZhHans } from '../i18n/guide/zhHans'
 import { guideJa } from '../i18n/guide/ja'
+import { APP_BUILD } from '../lib/appVersion'
 import { Spool3D, type SpoolGuideConfig } from './Spool3D'
 
 const GUIDE_COPY: Record<Locale, GuideCopy> = {
@@ -991,13 +992,49 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
         </section>
 
         <footer className="app-footer">
-          <span>
-            {t.app.footerLibPrefix}
-            <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
-              queengooborg/Bambu-Lab-RFID-Library
-            </a>
-            {catalog ? t.app.footerBundled(catalog.stats.bundledUidCount) : ''}
-          </span>
+          <div className="footer-meta-group">
+            <span>
+              {t.app.footerLibPrefix}
+              {catalog && commitUrl ? (
+                <a
+                  className="mono commit-link"
+                  href={commitUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={t.app.viewCommitTitle(catalog.sourceRepo, catalog.sourceCommit)}
+                >
+                  {catalog.sourceRepo}@{catalog.sourceCommit}
+                </a>
+              ) : (
+                <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
+                  queengooborg/Bambu-Lab-RFID-Library
+                </a>
+              )}
+            </span>
+            {(commitDateShort || generatedDateShort) && (
+              <>
+                <span className="footer-sep" aria-hidden="true">·</span>
+                <span>{t.app.footerLibUpdated(commitDateShort ?? generatedDateShort!)}</span>
+              </>
+            )}
+            <span className="footer-sep" aria-hidden="true">·</span>
+            <span>
+              {t.app.footerAppLabel}{' '}
+              {APP_BUILD.commitUrl ? (
+                <a
+                  className="mono commit-link"
+                  href={APP_BUILD.commitUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={t.app.viewCommitTitle(APP_BUILD.repo, APP_BUILD.commit)}
+                >
+                  {APP_BUILD.version}
+                </a>
+              ) : (
+                <span className="mono">{APP_BUILD.version}</span>
+              )}
+            </span>
+          </div>
           <button type="button" className="guide-footer-back" onClick={onBack}>
             {g.footer.back}
           </button>

@@ -1,9 +1,43 @@
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+function readGit(command: string): string {
+  try {
+    return execSync(command, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+  } catch {
+    return ''
+  }
+}
+
+function resolveAppBuildInfo() {
+  const envSha =
+    process.env.WORKERS_CI_COMMIT_SHA ||
+    process.env.CF_PAGES_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    ''
+  const commit = readGit('git rev-parse --short=7 HEAD') || envSha.slice(0, 7) || 'dev'
+  const commitDate = readGit('git show -s --format=%cs HEAD') || new Date().toISOString().slice(0, 10)
+  const version = `${commitDate.replace(/-/g, '.')}+${commit}`
+  return {
+    version,
+    commit,
+    commitDate,
+    repo: 'pewsheen/bambu-rfid',
+  }
+}
+
+const appBuild = resolveAppBuildInfo()
+
 export default defineConfig({
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(appBuild.version),
+    __APP_COMMIT__: JSON.stringify(appBuild.commit),
+    __APP_COMMIT_DATE__: JSON.stringify(appBuild.commitDate),
+    __APP_REPO__: JSON.stringify(appBuild.repo),
+  },
   plugins: [
     react(),
     VitePWA({

@@ -165,7 +165,6 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                 <>
                   <div className="conn-title">
                     <span>{t.conn.iosTitle}</span>
-                    <span className="code-chip">{t.conn.zeroExpiration}</span>
                   </div>
                   <div className="conn-desc">
                     {t.conn.iosDescBeforeBtn}

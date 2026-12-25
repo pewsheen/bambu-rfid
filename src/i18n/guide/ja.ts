@@ -235,7 +235,7 @@ export const guideJa: GuideCopy = {
     desc: 'ブラウザや OS に応じた接続・エクスポート方法です。',
     iosTitle: 'iOS Safari + Chameleon Ultra GUI',
     iosBadge: 'iOS 推奨',
-    iosDesc: 'サイドロード不要・期限切れなし。iOS Safari は Web Bluetooth / Web Serial 非対応のため、JSON カードを書き出して App Store アプリにインポートします：',
+    iosDesc: 'iOS Safari は Web Bluetooth / Web Serial 非対応のため、JSON カードを書き出して App Store アプリにインポートします：',
     iosSteps: [
       { before: '「', bold1: 'Chameleon GUI 用に保存 (.json)', mid: '」→「', bold2: 'ファイルに保存', end: '」をタップ。' },
       { before: 'App Store の ', link: 'Chameleon Ultra GUI', end: ' を開く。' },

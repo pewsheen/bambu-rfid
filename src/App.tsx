@@ -25,6 +25,7 @@ import {
   saveTheme,
   saveWriteHistory,
 } from './lib/libraryStore'
+import { APP_BUILD } from './lib/appVersion'
 import { detectPlatform } from './lib/platform'
 import { useI18n } from './i18n'
 import { ConnectionBar } from './components/ConnectionBar'
@@ -818,16 +819,6 @@ export const App: React.FC = () => {
                 <span>
                   {res.before}<strong>{res.count}</strong>{res.after}
                 </span>
-                <a
-                  className="mono commit-link"
-                  href={`https://github.com/${catalog.sourceRepo}/commit/${catalog.sourceCommit}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={t.app.viewCommitTitle(catalog.sourceRepo, catalog.sourceCommit)}
-                >
-                  {catalog.sourceRepo}@{catalog.sourceCommit}
-                  {catalog.sourceCommitDate ? ` (${catalog.sourceCommitDate.slice(0, 10)})` : ''}
-                </a>
               </div>
             )
           })()}
@@ -875,20 +866,63 @@ export const App: React.FC = () => {
             </div>
           )}
           <footer className="app-footer">
-            <span>
-              {t.app.footerLibPrefix}
-              <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
-                queengooborg/Bambu-Lab-RFID-Library
-              </a>
-              {catalog ? t.app.footerBundled(catalog.stats.bundledUidCount) : ''}
-            </span>
-            <span>
-              {t.app.footerPoweredBy}
-              <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
-                chameleon-ultra.js
-              </a>
-              {t.app.footerRunsLocally}
-            </span>
+            <div className="footer-meta-group">
+              <span>
+                {t.app.footerLibPrefix}
+                {catalog ? (
+                  <a
+                    className="mono commit-link"
+                    href={`https://github.com/${catalog.sourceRepo}/commit/${catalog.sourceCommit}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={t.app.viewCommitTitle(catalog.sourceRepo, catalog.sourceCommit)}
+                  >
+                    {catalog.sourceRepo}@{catalog.sourceCommit}
+                  </a>
+                ) : (
+                  <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
+                    queengooborg/Bambu-Lab-RFID-Library
+                  </a>
+                )}
+              </span>
+              {catalog && (catalog.sourceCommitDate || catalog.generatedAt) && (
+                <>
+                  <span className="footer-sep" aria-hidden="true">·</span>
+                  <span>
+                    {t.app.footerLibUpdated((catalog.sourceCommitDate ?? catalog.generatedAt).slice(0, 10))}
+                  </span>
+                </>
+              )}
+              {catalog && (
+                <span>{t.app.footerBundled(catalog.stats.bundledUidCount)}</span>
+              )}
+            </div>
+            <div className="footer-meta-group">
+              <span>
+                {t.app.footerAppLabel}{' '}
+                {APP_BUILD.commitUrl ? (
+                  <a
+                    className="mono commit-link"
+                    href={APP_BUILD.commitUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    title={t.app.viewCommitTitle(APP_BUILD.repo, APP_BUILD.commit)}
+                  >
+                    {APP_BUILD.version}
+                  </a>
+                ) : (
+                  <span className="mono">{APP_BUILD.version}</span>
+                )}
+              </span>
+              <span className="footer-sep" aria-hidden="true">·</span>
+              <span>
+                {t.app.footerPoweredBy}
+                <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
+                  chameleon-ultra.js
+                </a>
+                {t.app.footerRunsLocally}
+              </span>
+            </div>
           </footer>
         </section>
 

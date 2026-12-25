@@ -2,20 +2,18 @@
 
 Bambu RFID Studio turns [`queengooborg/Bambu-Lab-RFID-Library`](https://github.com/queengooborg/Bambu-Lab-RFID-Library) into a validated, offline Bambu Lab filament RFID catalog (`281` unique filaments, `397` variants, `1,365` verified UIDs) with **real-time interactive 3D filament spools** (unrestricted 360°/720°+ free-orbit rotation), **iPhone Duo** foldable support, and **Chameleon Ultra** reader/writer/emulator control.
 
-It ships as a **zero-expiration PWA (`src/`)** with **Three.js / WebGL 3D spools**, **iPhone Duo** responsive split/stack viewports (`466×678` folded, `890×626` unfolded), USB Serial & Web Bluetooth (Mac/PC Chrome/Edge, Android Chrome, iOS Bluefy), and an App Store **Chameleon Ultra GUI** export workflow for iOS Safari.
+It ships as a web app (`src/`) with **Three.js / WebGL 3D spools**, **iPhone Duo** responsive split/stack viewports (`466×678` folded, `890×626` unfolded), USB Serial & Web Bluetooth (Mac/PC Chrome/Edge, Android Chrome, iOS Bluefy), and an App Store **Chameleon Ultra GUI** export workflow for iOS Safari.
 
 ---
 
-## Using on iOS (No Sideloading, Never Expires)
+## Using on iOS
 
-Stock iOS Safari blocks Web Bluetooth and Web Serial, and CoreNFC does not support MIFARE Classic. Here are the two zero-cost, never-expiring PWA options:
+Stock iOS Safari does not support Web Bluetooth or Web Serial, and CoreNFC does not support MIFARE Classic. Two iOS workflows are supported:
 
-| Option | Cost | Expiration | iOS Bluetooth | Best For |
-| --- | --- | --- | --- | --- |
-| **PWA (Safari) + Chameleon Ultra GUI** | **$0** | **Never expires** | App Store **Chameleon Ultra GUI** | **Zero sideloading, zero signing, real Safari Home Screen PWA** |
-| **PWA via Bluefy** | **$0** | **Never expires** | Works inside **Bluefy** browser | One-tap in-browser BLE on iOS; also works on Mac/PC via USB |
+- **Safari + Chameleon Ultra GUI:** Export `.json` cards from Safari and write or emulate them in the App Store **Chameleon Ultra GUI** app.
+- **Bluefy browser:** Open the app in **Bluefy** for direct in-browser BLE writing and sealing on iOS.
 
-### Using PWA (Safari) + App Store Chameleon Ultra GUI
+### Safari + Chameleon Ultra GUI
 
 1. Open Bambu RFID Studio in **iOS Safari** (optionally **Share → Add to Home Screen**).
 2. Select any filament and tap **Save for Chameleon GUI (.json)** → **Save to Files**. The exported `.json` uses Chameleon Ultra GUI's native `CardSave` format with the filament name, swatch color, UID, SAK, and ATQA already filled in.
@@ -46,8 +44,8 @@ The **WebGL (Three.js)** viewer in `src/components/Spool3D.tsx` procedurally ren
 ```bash
 npm install
 npm run dev      # dev server
-npm test         # 8 unit & library integrity tests
-npm run build    # production PWA build into dist/
+npm test         # unit, i18n & library integrity tests
+npm run build    # production build into dist/
 ```
 
 Web Serial (USB) and Web Bluetooth require `https://` or `http://localhost`.

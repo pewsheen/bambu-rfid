@@ -234,7 +234,7 @@ export const guideEn = {
     desc: 'How to connect or export tags depending on your browser and operating system.',
     iosTitle: 'iOS Safari + Chameleon Ultra GUI',
     iosBadge: 'Recommended on iOS',
-    iosDesc: 'Zero sideloading. Safari on iOS has no Web Bluetooth or Web Serial, so export the card JSON and import it into the App Store app:',
+    iosDesc: 'Safari on iOS has no Web Bluetooth or Web Serial, so export the card JSON and import it into the App Store app:',
     iosSteps: [
       { before: 'Tap ', bold1: 'Save for Chameleon GUI (.json)', mid: ' → ', bold2: 'Save to Files', end: '.' },
       { before: 'Open ', link: 'Chameleon Ultra GUI', end: ' from the App Store.' },
