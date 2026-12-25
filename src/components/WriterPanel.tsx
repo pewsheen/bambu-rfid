@@ -549,8 +549,6 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                   {writeMode === 'fuid-gen2' && (
                     <div className="mode-hint">
                       {t.writer.hintFuidBefore}
-                      <strong>{t.writer.hintFuidBlock0}</strong>
-                      {t.writer.hintFuidMid}
                       <strong>FUID</strong>
                       {t.writer.hintFuidAfter}
                     </div>
