@@ -39,6 +39,17 @@ function formatNowTime(): string {
   return new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
 }
 
+function shortSubtypeLabel(category: string, subtype: string): string {
+  if (subtype.startsWith('Support for ')) return subtype.slice('Support for '.length)
+  if (subtype === category) return 'Standard'
+  if (subtype.startsWith(`${category} `)) {
+    const trimmed = subtype.slice(category.length + 1)
+    return trimmed.startsWith('for ') ? trimmed.slice(4) : trimmed
+  }
+  if (subtype.startsWith(`${category}-`)) return subtype.slice(category.length + 1)
+  return subtype
+}
+
 export const App: React.FC = () => {
   const platform = useMemo(() => detectPlatform(), [])
 
@@ -165,25 +176,39 @@ export const App: React.FC = () => {
     }
   }, [customDump, selectedFilament, variantIndex, uidIndex])
 
-  // Subtypes for active category
+  // Subtypes for active category (with counts & short labels)
   const availableSubtypes = useMemo(() => {
     if (!catalog || selectedCategory === 'ALL') return []
-    const set = new Set<string>()
+    const counts = new Map<string, number>()
     for (const f of catalog.filaments) {
-      if (f.category === selectedCategory) set.add(f.subtype)
+      if (f.category !== selectedCategory) continue
+      if (onlyFavorites && !favorites.includes(f.id)) continue
+      counts.set(f.subtype, (counts.get(f.subtype) ?? 0) + 1)
     }
-    return [...set].sort()
-  }, [catalog, selectedCategory])
+    return [...counts.entries()]
+      .map(([subtype, count]) => ({
+        subtype,
+        label: shortSubtypeLabel(selectedCategory, subtype),
+        count,
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label))
+  }, [catalog, selectedCategory, onlyFavorites, favorites])
 
   // Category counts
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     if (!catalog) return counts
     for (const f of catalog.filaments) {
+      if (onlyFavorites && !favorites.includes(f.id)) continue
       counts[f.category] = (counts[f.category] || 0) + 1
     }
     return counts
-  }, [catalog])
+  }, [catalog, onlyFavorites, favorites])
+
+  const totalScopeCount = useMemo(() => {
+    if (!catalog) return 0
+    return onlyFavorites ? catalog.filaments.filter((f) => favorites.includes(f.id)).length : catalog.stats.filamentCount
+  }, [catalog, onlyFavorites, favorites])
 
   // Filtered & sorted filaments
   const filteredFilaments = useMemo(() => {
@@ -506,25 +531,27 @@ export const App: React.FC = () => {
                   setSelectedSubtype('ALL')
                 }}
               >
-                All <span className="chip-count">{catalog.stats.filamentCount}</span>
+                All <span className="chip-count">{totalScopeCount}</span>
               </button>
-              {catalog.categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`chip ${selectedCategory === cat ? 'active' : ''}`}
-                  onClick={() => {
-                    setSelectedCategory(cat)
-                    setSelectedSubtype('ALL')
-                  }}
-                >
-                  {cat} <span className="chip-count">{categoryCounts[cat] ?? 0}</span>
-                </button>
-              ))}
+              {catalog.categories
+                .filter((cat) => !onlyFavorites || (categoryCounts[cat] ?? 0) > 0 || selectedCategory === cat)
+                .map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`chip ${selectedCategory === cat ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectedCategory(cat)
+                      setSelectedSubtype('ALL')
+                    }}
+                  >
+                    {cat} <span className="chip-count">{categoryCounts[cat] ?? 0}</span>
+                  </button>
+                ))}
             </div>
           )}
 
-          {/* Subtypes */}
+          {/* Subtypes (Layer 2) */}
           {availableSubtypes.length > 1 && (
             <div className="chip-row" aria-label="Material subtypes">
               <button
@@ -532,18 +559,58 @@ export const App: React.FC = () => {
                 className={`chip subtle ${selectedSubtype === 'ALL' ? 'active' : ''}`}
                 onClick={() => setSelectedSubtype('ALL')}
               >
-                All {selectedCategory}
+                All {selectedCategory} <span className="chip-count">{categoryCounts[selectedCategory] ?? 0}</span>
               </button>
-              {availableSubtypes.map((sub) => (
+              {availableSubtypes.map((opt) => (
                 <button
-                  key={sub}
+                  key={opt.subtype}
                   type="button"
-                  className={`chip subtle ${selectedSubtype === sub ? 'active' : ''}`}
-                  onClick={() => setSelectedSubtype(sub)}
+                  className={`chip subtle ${selectedSubtype === opt.subtype ? 'active' : ''}`}
+                  onClick={() => setSelectedSubtype((prev) => (prev === opt.subtype ? 'ALL' : opt.subtype))}
                 >
-                  {sub}
+                  {opt.label} <span className="chip-count">{opt.count}</span>
                 </button>
               ))}
+            </div>
+          )}
+
+          {/* Active layer breadcrumb */}
+          {selectedCategory !== 'ALL' && (
+            <div className="filter-breadcrumb" aria-label="Active filter path">
+              <button
+                type="button"
+                className="crumb-btn"
+                onClick={() => {
+                  setSelectedCategory('ALL')
+                  setSelectedSubtype('ALL')
+                }}
+              >
+                All
+              </button>
+              <span className="crumb-sep">›</span>
+              <button
+                type="button"
+                className={`crumb-btn ${selectedSubtype === 'ALL' ? 'current' : ''}`}
+                onClick={() => setSelectedSubtype('ALL')}
+              >
+                {selectedCategory}
+              </button>
+              {selectedSubtype !== 'ALL' && (
+                <>
+                  <span className="crumb-sep">›</span>
+                  <span className="crumb-current">{shortSubtypeLabel(selectedCategory, selectedSubtype)}</span>
+                </>
+              )}
+              <button
+                type="button"
+                className="crumb-reset"
+                onClick={() => {
+                  setSelectedCategory('ALL')
+                  setSelectedSubtype('ALL')
+                }}
+              >
+                Reset
+              </button>
             </div>
           )}
 
