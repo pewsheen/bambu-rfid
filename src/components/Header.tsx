@@ -1,5 +1,5 @@
 import React from 'react'
-import { Moon, ScanLine, Sun, Upload } from 'lucide-react'
+import { Moon, PanelRightClose, PanelRightOpen, ScanLine, Sun, Upload } from 'lucide-react'
 import type { DeviceInfo } from '../types'
 
 interface HeaderProps {
@@ -7,6 +7,8 @@ interface HeaderProps {
   filamentCount: number
   variantCount: number
   theme: 'light' | 'dark'
+  writerOpen: boolean
+  onToggleWriter: () => void
   onToggleTheme: () => void
   onOpenScan: () => void
   onOpenImport: () => void
@@ -18,6 +20,8 @@ export const Header: React.FC<HeaderProps> = ({
   filamentCount,
   variantCount,
   theme,
+  writerOpen,
+  onToggleWriter,
   onToggleTheme,
   onOpenScan,
   onOpenImport,
@@ -82,6 +86,19 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Upload size={15} />
             <span className="hide-xs">Import</span>
+          </button>
+
+          <button
+            id="btn-toggle-writer"
+            type="button"
+            className="icon-btn"
+            onClick={onToggleWriter}
+            aria-expanded={writerOpen}
+            aria-label={writerOpen ? 'Collapse inspector panel' : 'Open inspector panel'}
+            title={writerOpen ? 'Collapse inspector panel' : 'Open inspector panel'}
+          >
+            {writerOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
+            <span className="hide-sm">Inspector</span>
           </button>
 
           <button

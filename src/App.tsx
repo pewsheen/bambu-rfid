@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { Loader2, Search, Star, X } from 'lucide-react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Loader2, PanelRightOpen, Search, Star, X } from 'lucide-react'
 import type {
   CustomDumpEntry,
   DeviceInfo,
@@ -34,6 +34,36 @@ import { ScanModal } from './components/ScanModal'
 import { WriterPanel } from './components/WriterPanel'
 
 type SortOption = 'category' | 'name' | 'scans' | 'weight'
+
+const SPLIT_RATIO_KEY = 'bambu-rfid:split-ratio'
+const MIN_SPLIT_RATIO = 0.28
+const MAX_SPLIT_RATIO = 0.62
+const MIN_WRITER_PX = 300
+const MIN_LIBRARY_PX = 260
+
+function loadSplitRatio(): number | null {
+  try {
+    const raw = window.localStorage.getItem(SPLIT_RATIO_KEY)
+    if (!raw) return null
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) return null
+    return Math.min(MAX_SPLIT_RATIO, Math.max(MIN_SPLIT_RATIO, parsed))
+  } catch {
+    return null
+  }
+}
+
+function saveSplitRatio(ratio: number | null): void {
+  try {
+    if (ratio === null) {
+      window.localStorage.removeItem(SPLIT_RATIO_KEY)
+    } else {
+      window.localStorage.setItem(SPLIT_RATIO_KEY, ratio.toFixed(4))
+    }
+  } catch {
+    // Ignore storage errors (private mode / quota)
+  }
+}
 
 function formatNowTime(): string {
   return new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -73,7 +103,65 @@ export const App: React.FC = () => {
   const [variantIndex, setVariantIndex] = useState(0)
   const [uidIndex, setUidIndex] = useState(0)
   const [customDump, setCustomDump] = useState<CustomDumpEntry | null>(null)
-  const [mobileWriterOpen, setMobileWriterOpen] = useState(false)
+  const [writerOpen, setWriterOpen] = useState(false)
+  const workspaceRef = useRef<HTMLElement | null>(null)
+  const draggingSplitRef = useRef(false)
+  const dragRatioRef = useRef<number | null>(null)
+  const [writerRatio, setWriterRatio] = useState<number | null>(() => loadSplitRatio())
+  const [isResizingSplit, setIsResizingSplit] = useState(false)
+
+  const handleSplitPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      e.preventDefault()
+      e.currentTarget.setPointerCapture(e.pointerId)
+      draggingSplitRef.current = true
+      dragRatioRef.current = writerRatio
+      setIsResizingSplit(true)
+    },
+    [writerRatio],
+  )
+
+  const handleSplitPointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingSplitRef.current || !workspaceRef.current) return
+    const ws = workspaceRef.current
+    const rect = ws.getBoundingClientRect()
+    const styles = window.getComputedStyle(ws)
+    const padLeft = parseFloat(styles.paddingLeft) || 0
+    const padRight = parseFloat(styles.paddingRight) || 0
+    const resizerWidth = e.currentTarget.getBoundingClientRect().width || 16
+    const innerWidth = rect.width - padLeft - padRight
+    const available = innerWidth - resizerWidth
+    if (available <= 0 || innerWidth <= 0) return
+    const rawWriterPx = rect.right - padRight - e.clientX - resizerWidth / 2
+    const maxWriterPx = Math.max(MIN_WRITER_PX, Math.min(available * MAX_SPLIT_RATIO, available - MIN_LIBRARY_PX))
+    const clampedWriterPx = Math.min(maxWriterPx, Math.max(MIN_WRITER_PX, rawWriterPx))
+    const ratio = Math.min(MAX_SPLIT_RATIO, Math.max(MIN_SPLIT_RATIO, clampedWriterPx / innerWidth))
+    dragRatioRef.current = ratio
+    ws.style.setProperty('--writer-width', `${(ratio * 100).toFixed(2)}%`)
+    e.currentTarget.setAttribute('aria-valuenow', String(Math.round(ratio * 100)))
+  }, [])
+
+  const finishSplitDrag = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingSplitRef.current) return
+    draggingSplitRef.current = false
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    }
+    setIsResizingSplit(false)
+    if (dragRatioRef.current !== null) {
+      const next = dragRatioRef.current
+      setWriterRatio(next)
+      saveSplitRatio(next)
+    }
+  }, [])
+
+  const handleSplitReset = useCallback(() => {
+    dragRatioRef.current = null
+    workspaceRef.current?.style.removeProperty('--writer-width')
+    setWriterRatio(null)
+    saveSplitRatio(null)
+  }, [])
 
   // Active dump bytes & parsed verification
   const [activeBytes, setActiveBytes] = useState<Uint8Array | null>(null)
@@ -256,9 +344,7 @@ export const App: React.FC = () => {
     setVariantIndex(0)
     setUidIndex(0)
     setProgress(null)
-    if (window.matchMedia('(max-width: 780px)').matches) {
-      setMobileWriterOpen(true)
-    }
+    setWriterOpen(true)
   }
 
   const handleToggleFavorite = (id: string, e?: React.MouseEvent) => {
@@ -439,11 +525,20 @@ export const App: React.FC = () => {
       const vi = match.variants.findIndex((v) => v.variantId === variantId || v.uids.some((u) => u.uid === uid))
       setVariantIndex(Math.max(0, vi))
       setUidIndex(0)
-      if (window.matchMedia('(max-width: 780px)').matches) setMobileWriterOpen(true)
+      setWriterOpen(true)
     } else if (variantId) {
       setSearch(variantId)
     }
   }
+
+  const collapsedLabel = customDump
+    ? customDump.name
+    : selectedFilament
+      ? `${selectedFilament.subtype} ${selectedFilament.colorName}`
+      : ''
+  const collapsedColors = customDump
+    ? customDump.meta.colors
+    : (selectedFilament?.variants[variantIndex] ?? selectedFilament?.variants[0])?.colors ?? ['#888888']
 
   return (
     <div className="app-shell">
@@ -452,6 +547,8 @@ export const App: React.FC = () => {
         filamentCount={catalog?.stats.filamentCount ?? 0}
         variantCount={catalog?.stats.variantCount ?? 0}
         theme={theme}
+        writerOpen={writerOpen}
+        onToggleWriter={() => setWriterOpen((v) => !v)}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenScan={() => setScanOpen(true)}
         onOpenImport={() => setImportOpen(true)}
@@ -460,18 +557,26 @@ export const App: React.FC = () => {
         }
       />
 
-      <ConnectionBar
-        device={device}
-        connecting={connecting}
-        error={connError}
-        platform={platform}
-        onConnect={handleConnect}
-        onDisconnect={handleDisconnect}
-        onDismissError={() => setConnError(null)}
-      />
-
-      <main className="workspace">
+      <main
+        ref={workspaceRef}
+        className={`workspace ${writerOpen ? 'writer-open' : ''} ${isResizingSplit ? 'resizing' : ''}`}
+        style={
+          writerRatio !== null
+            ? ({ '--writer-width': `${(writerRatio * 100).toFixed(2)}%` } as React.CSSProperties)
+            : undefined
+        }
+      >
         <section className="library-pane" aria-label="Filament RFID Library">
+          <ConnectionBar
+            device={device}
+            connecting={connecting}
+            error={connError}
+            platform={platform}
+            onConnect={handleConnect}
+            onDisconnect={handleDisconnect}
+            onDismissError={() => setConnError(null)}
+          />
+
           {/* Toolbar */}
           <div className="toolbar">
             <div className="search-wrap">
@@ -697,7 +802,64 @@ export const App: React.FC = () => {
               ))}
             </div>
           )}
+          <footer className="app-footer">
+            <span>
+              Library generated from{' '}
+              <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
+                queengooborg/Bambu-Lab-RFID-Library
+              </a>
+              {catalog ? ` (${catalog.stats.bundledUidCount} verified UIDs bundled offline)` : ''}
+            </span>
+            <span>
+              Powered by{' '}
+              <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
+                chameleon-ultra.js
+              </a>{' '}
+              · Runs 100% locally in your browser
+            </span>
+          </footer>
         </section>
+
+        {writerOpen && (
+          <div
+            className={`split-resizer ${isResizingSplit ? 'dragging' : ''}`}
+            role="separator"
+            tabIndex={0}
+            aria-orientation="vertical"
+            aria-label="Resize filament library and inspector panes"
+            aria-valuemin={Math.round(MIN_SPLIT_RATIO * 100)}
+            aria-valuemax={Math.round(MAX_SPLIT_RATIO * 100)}
+            aria-valuenow={Math.round((writerRatio ?? 0.35) * 100)}
+            title="Drag to resize panes (double-click to reset)"
+            onPointerDown={handleSplitPointerDown}
+            onPointerMove={handleSplitPointerMove}
+            onPointerUp={finishSplitDrag}
+            onPointerCancel={finishSplitDrag}
+            onLostPointerCapture={finishSplitDrag}
+            onDoubleClick={handleSplitReset}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault()
+                const ws = workspaceRef.current
+                const current =
+                  writerRatio ??
+                  (ws
+                    ? Math.min(
+                        MAX_SPLIT_RATIO,
+                        Math.max(MIN_SPLIT_RATIO, 400 / Math.max(1, ws.getBoundingClientRect().width)),
+                      )
+                    : 0.35)
+                const delta = e.key === 'ArrowLeft' ? 0.02 : -0.02
+                const next = Math.min(MAX_SPLIT_RATIO, Math.max(MIN_SPLIT_RATIO, current + delta))
+                setWriterRatio(next)
+                saveSplitRatio(next)
+              } else if (e.key === 'Enter' || e.key === 'Home') {
+                e.preventDefault()
+                handleSplitReset()
+              }
+            }}
+          />
+        )}
 
         <WriterPanel
           filament={selectedFilament}
@@ -731,27 +893,32 @@ export const App: React.FC = () => {
           onDetectTag={handleDetectTag}
           onWrite={handleWrite}
           onSealOnly={handleSealOnly}
-          mobileOpen={mobileWriterOpen}
-          onCloseMobile={() => setMobileWriterOpen(false)}
+          open={writerOpen}
+          onClose={() => setWriterOpen(false)}
         />
       </main>
 
-      <footer className="app-footer">
-        <span>
-          Library generated from{' '}
-          <a href="https://github.com/pewsheen/bambu-lab-rfid-library" target="_blank" rel="noreferrer">
-            pewsheen/bambu-lab-rfid-library
-          </a>
-          {catalog ? ` (${catalog.stats.bundledUidCount} verified UIDs bundled offline)` : ''}
-        </span>
-        <span>
-          Powered by{' '}
-          <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
-            chameleon-ultra.js
-          </a>{' '}
-          · Runs 100% locally in your browser
-        </span>
-      </footer>
+      {!writerOpen && (customDump || selectedFilament) && (
+        <button
+          id="btn-expand-writer-pill"
+          type="button"
+          className="writer-collapsed-pill"
+          onClick={() => setWriterOpen(true)}
+          aria-label={`Open inspector for ${collapsedLabel}`}
+        >
+          <span
+            className="writer-collapsed-swatch"
+            style={{
+              background:
+                collapsedColors.length >= 2
+                  ? `linear-gradient(135deg, ${collapsedColors[0]} 50%, ${collapsedColors[1]} 50%)`
+                  : collapsedColors[0] ?? '#888888',
+            }}
+          />
+          <span className="writer-collapsed-label">{collapsedLabel}</span>
+          <PanelRightOpen size={15} />
+        </button>
+      )}
 
       <ScanModal
         open={scanOpen}
@@ -771,7 +938,7 @@ export const App: React.FC = () => {
           setCustomDump(entry)
           setProgress(null)
           addLog('success', `Imported custom dump: ${entry.name} (${entry.meta.uid}).`)
-          if (window.matchMedia('(max-width: 780px)').matches) setMobileWriterOpen(true)
+          setWriterOpen(true)
         }}
       />
     </div>

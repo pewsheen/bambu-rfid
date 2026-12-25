@@ -5,6 +5,7 @@ import {
   ExternalLink,
   Loader2,
   Lock,
+  PanelRightClose,
   Radio,
   RefreshCw,
   ScanLine,
@@ -70,8 +71,8 @@ interface WriterPanelProps {
   onDetectTag: () => void
   onWrite: () => void
   onSealOnly: () => void
-  mobileOpen: boolean
-  onCloseMobile: () => void
+  open: boolean
+  onClose: () => void
 }
 
 export const WriterPanel: React.FC<WriterPanelProps> = ({
@@ -103,8 +104,8 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   onDetectTag,
   onWrite,
   onSealOnly,
-  mobileOpen,
-  onCloseMobile,
+  open,
+  onClose,
 }) => {
   const [confirmSealCheck, setConfirmSealCheck] = useState(false)
   const [show3DModal, setShow3DModal] = useState(false)
@@ -112,8 +113,14 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   const logEndRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [logs.length])
+    if (!open) setShow3DModal(false)
+  }, [open])
+
+  useEffect(() => {
+    if (open) {
+      logEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
+  }, [logs.length, open])
 
   useEffect(() => {
     if (!sealUfuidAfterWrite) setConfirmSealCheck(false)
@@ -194,11 +201,47 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   return (
     <>
       <div
-        className={`mobile-writer-backdrop ${mobileOpen ? 'open' : ''}`}
-        onClick={onCloseMobile}
+        className={`mobile-writer-backdrop ${open ? 'open' : ''}`}
+        onClick={onClose}
         aria-hidden="true"
       />
-      <aside className={`writer-panel ${mobileOpen ? 'mobile-open' : ''}`} aria-label="Tag writer inspector">
+      <aside
+        className={`writer-panel ${open ? 'open' : ''}`}
+        aria-label="Tag writer inspector"
+        aria-hidden={!open}
+      >
+        <div className="writer-panel-header">
+          <div className="writer-panel-header-title">
+            {customDump || filament ? (
+              <>
+                <span
+                  className="writer-panel-header-dot"
+                  style={{
+                    background:
+                      colors.length >= 2
+                        ? `linear-gradient(135deg, ${colors[0]} 50%, ${colors[1]} 50%)`
+                        : colors[0],
+                  }}
+                />
+                <span className="writer-panel-header-text">{displayTitle}</span>
+              </>
+            ) : (
+              <span className="writer-panel-header-text">Inspector</span>
+            )}
+          </div>
+          <button
+            id="btn-collapse-writer"
+            type="button"
+            className="icon-btn square writer-collapse-btn"
+            aria-label="Collapse inspector panel"
+            title="Collapse inspector panel"
+            onClick={onClose}
+          >
+            <PanelRightClose size={15} className="writer-close-icon-desktop" />
+            <X size={15} className="writer-close-icon-mobile" />
+          </button>
+        </div>
+
         <div className="writer-scroll">
           {!filament && !customDump ? (
             <div style={{ padding: '24px 8px', textAlign: 'center', color: 'var(--text-muted)' }}>
@@ -210,7 +253,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
             </div>
           ) : (
             <>
-              {!show3DModal && (
+              {open && !show3DModal && (
                 <Spool3D
                   colors={colors}
                   alpha={alpha}
@@ -259,14 +302,6 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="icon-btn square writer-mobile-close"
-                    aria-label="Close writer panel"
-                    onClick={onCloseMobile}
-                  >
-                    <X size={15} />
-                  </button>
                 </div>
               </div>
 
