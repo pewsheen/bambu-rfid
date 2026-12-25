@@ -1,6 +1,6 @@
 # Bambu RFID Studio
 
-Bambu RFID Studio turns [`pewsheen/bambu-lab-rfid-library`](https://github.com/pewsheen/bambu-lab-rfid-library) into a validated, offline Bambu Lab filament RFID catalog (`281` unique filaments, `397` variants, `1,365` verified UIDs) with **real-time interactive 3D filament spools** (unrestricted 360°/720°+ free-orbit rotation), **iPhone Duo** foldable support, and **Chameleon Ultra** reader/writer/emulator control.
+Bambu RFID Studio turns [`queengooborg/Bambu-Lab-RFID-Library`](https://github.com/queengooborg/Bambu-Lab-RFID-Library) into a validated, offline Bambu Lab filament RFID catalog (`281` unique filaments, `397` variants, `1,365` verified UIDs) with **real-time interactive 3D filament spools** (unrestricted 360°/720°+ free-orbit rotation), **iPhone Duo** foldable support, and **Chameleon Ultra** reader/writer/emulator control.
 
 The repo now ships **both**:
 
@@ -77,12 +77,12 @@ Web Serial (USB) and Web Bluetooth require `https://` or `http://localhost`.
 
 ## Syncing the Filament Library
 
-Rebuild `public/library/` (shared by both the PWA and native iOS app) from `pewsheen/bambu-lab-rfid-library`:
+Rebuild `public/library/` (shared by both the PWA and native iOS app) from [`queengooborg/Bambu-Lab-RFID-Library`](https://github.com/queengooborg/Bambu-Lab-RFID-Library):
 
 ```bash
 npm run sync-library
 # or specify a local checkout:
-node scripts/build-library.mjs /path/to/bambu-lab-rfid-library
+node scripts/build-library.mjs /path/to/Bambu-Lab-RFID-Library
 ```
 
 ## Compatible RFID Tags for Bambu AMS

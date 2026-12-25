@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds the compact, validated Bambu Lab Filament RFID Library from
- * https://github.com/pewsheen/bambu-lab-rfid-library
+ * https://github.com/queengooborg/Bambu-Lab-RFID-Library
  *
  * Outputs into public/library/:
  *  - catalog.json     Compact searchable metadata for every unique filament + variant
@@ -9,7 +9,7 @@
  *  - dumps-extra.bin  Up to MAX_UIDS_PER_VARIANT - 1 extra verified dumps per variant (lazy-loaded)
  *
  * Usage:
- *   node scripts/build-library.mjs [/path/to/bambu-lab-rfid-library]
+ *   node scripts/build-library.mjs [/path/to/Bambu-Lab-RFID-Library]
  *   (or BAMBU_LIBRARY_PATH=/path/to/repo npm run sync-library)
  */
 
@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url'
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(__dirname, '..')
 const OUT_DIR = path.join(ROOT, 'public', 'library')
-const REPO_URL = 'https://github.com/pewsheen/bambu-lab-rfid-library.git'
+const REPO_URL = 'https://github.com/queengooborg/Bambu-Lab-RFID-Library.git'
 const MAX_UIDS_PER_VARIANT = 4
 const DUMP_SIZE = 1024
 const EXPECTED_ACL = '87878769'
@@ -357,7 +357,7 @@ function main() {
 
   const catalog = {
     schemaVersion: 1,
-    sourceRepo: 'pewsheen/bambu-lab-rfid-library',
+    sourceRepo: 'queengooborg/Bambu-Lab-RFID-Library',
     sourceCommit,
     generatedAt: new Date().toISOString(),
     stats: {
