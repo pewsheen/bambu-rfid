@@ -3,6 +3,7 @@ export const en = {
     title: 'Bambu RFID Studio — Filament Tag Library & Chameleon Ultra Writer',
   },
   header: {
+    homeLabel: 'Back to library list',
     iconAlt: 'Bambu RFID Studio icon',
     brandSuffix: ' Studio',
     subtitleWithCounts: (filaments: number, variants: number) =>

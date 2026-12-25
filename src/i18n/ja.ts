@@ -5,6 +5,7 @@ export const ja: Messages = {
     title: 'Bambu RFID Studio — フィラメントタグライブラリ & Chameleon Ultra ライター',
   },
   header: {
+    homeLabel: 'ライブラリ一覧に戻る',
     iconAlt: 'Bambu RFID Studio アイコン',
     brandSuffix: ' Studio',
     subtitleWithCounts: (filaments: number, variants: number) =>

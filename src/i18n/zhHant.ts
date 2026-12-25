@@ -5,6 +5,7 @@ export const zhHant: Messages = {
     title: 'Bambu RFID Studio — 耗材標籤庫與 Chameleon Ultra 寫入工具',
   },
   header: {
+    homeLabel: '返回耗材標籤庫',
     iconAlt: 'Bambu RFID Studio 圖示',
     brandSuffix: ' Studio',
     subtitleWithCounts: (filaments: number, variants: number) =>

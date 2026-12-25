@@ -17,6 +17,7 @@ interface HeaderProps {
   variantCount: number
   theme: 'light' | 'dark'
   guideOpen: boolean
+  onGoHome: () => void
   onToggleGuide: () => void
   onToggleTheme: () => void
   onOpenScan: () => void
@@ -30,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
   variantCount,
   theme,
   guideOpen,
+  onGoHome,
   onToggleGuide,
   onToggleTheme,
   onOpenScan,
@@ -63,7 +65,14 @@ export const Header: React.FC<HeaderProps> = ({
   return (
     <header className="app-header">
       <div className="header-inner">
-        <div className="brand">
+        <button
+          id="btn-brand-home"
+          type="button"
+          className="brand brand-btn"
+          onClick={onGoHome}
+          aria-label={t.header.homeLabel}
+          title={t.header.homeLabel}
+        >
           <img src="./icons/icon-192.png" alt={t.header.iconAlt} className="brand-icon" />
           <div className="brand-text">
             <h1 className="brand-title">
@@ -75,7 +84,7 @@ export const Header: React.FC<HeaderProps> = ({
                 : t.header.subtitleDefault}
             </span>
           </div>
-        </div>
+        </button>
 
         <div className="header-actions">
           <button

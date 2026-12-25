@@ -591,6 +591,15 @@ export const App: React.FC = () => {
         variantCount={catalog?.stats.variantCount ?? 0}
         theme={theme}
         guideOpen={guideOpen}
+        onGoHome={() => {
+          setGuideOpen(false)
+          setScanOpen(false)
+          setImportOpen(false)
+          if (window.matchMedia('(max-width: 780px)').matches) {
+            setWriterOpen(false)
+          }
+          window.requestAnimationFrame(handleScrollToTop)
+        }}
         onToggleGuide={() => setGuideOpen((v) => !v)}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenScan={() => setScanOpen(true)}
