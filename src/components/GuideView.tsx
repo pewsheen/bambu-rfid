@@ -96,6 +96,16 @@ const SOURCES: SourceItem[] = [
   },
   {
     category: 'Hardware & Apps',
+    label: 'ChameleonUltraGUI #984 — Gen2 trailer write ordering',
+    url: 'https://github.com/GameTec-live/ChameleonUltraGUI/issues/984',
+  },
+  {
+    category: 'Hardware & Apps',
+    label: 'ChameleonUltraGUI #982 — MIFARE Classic ACL & verify audit',
+    url: 'https://github.com/GameTec-live/ChameleonUltraGUI/issues/982',
+  },
+  {
+    category: 'Hardware & Apps',
     label: 'Bluefy Web BLE Browser (iOS App Store)',
     url: 'https://apps.apple.com/us/app/bluefy-web-ble-browser/id1492822055',
   },
@@ -1023,6 +1033,96 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
                 </li>
               </ul>
             </div>
+          </div>
+
+          <div className="guide-table-wrap" style={{ marginTop: 14 }}>
+            <table className="guide-table">
+              <thead>
+                <tr>
+                  <th>Tag Type</th>
+                  <th>Chameleon Ultra Hardware</th>
+                  <th>This PWA (Direct USB / BLE)</th>
+                  <th>App Store Chameleon Ultra GUI (iOS .json)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <strong>FUID</strong> <span className="guide-muted">(recommended)</span>
+                  </td>
+                  <td>
+                    <span className="guide-badge good">
+                      <CheckCircle2 size={12} /> Yes
+                    </span>
+                  </td>
+                  <td>
+                    <strong>Full support</strong> — writes data blocks → Block 0 → Sector 0 trailer{' '}
+                    <code>87878769</code> last + 64-block verify.
+                  </td>
+                  <td>
+                    <strong>Supported</strong> via Gen2 write <span className="guide-muted">(see caveat below)</span>.
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>UFUID</strong> <span className="guide-muted">(sealable)</span>
+                  </td>
+                  <td>
+                    <span className="guide-badge good">
+                      <CheckCircle2 size={12} /> Yes
+                    </span>
+                  </td>
+                  <td>
+                    <strong>Full support</strong> — Gen1a backdoor write + 64-block verify +{' '}
+                    <strong>built-in Seal</strong>.
+                  </td>
+                  <td>
+                    <strong>Write only</strong> (Gen1 backdoor) — no built-in Seal button.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="guide-callout warn" style={{ marginTop: 12 }}>
+            <div className="guide-callout-title">
+              <AlertTriangle size={14} /> Chameleon Ultra GUI Caveats (FUID &amp; UFUID)
+            </div>
+            <ul className="guide-bullet-list">
+              <li>
+                <strong>FUID / Gen2 write ordering:</strong> Upstream issue{' '}
+                <a
+                  href="https://github.com/GameTec-live/ChameleonUltraGUI/issues/984"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  GameTec-live/ChameleonUltraGUI#984
+                </a>{' '}
+                notes its Gen2 write flow may apply restrictive sector trailers before data blocks (with verification
+                audits open in{' '}
+                <a
+                  href="https://github.com/GameTec-live/ChameleonUltraGUI/issues/982"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  #982
+                </a>{' '}
+                /{' '}
+                <a
+                  href="https://github.com/GameTec-live/ChameleonUltraGUI/issues/985"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  #985
+                </a>
+                ). Writing directly from this PWA (Mac/PC Chrome/Edge, Android Chrome, or iOS <strong>Bluefy</strong>)
+                is safer for one-shot <strong>FUID</strong> tags; test 1 tag first if using the GUI app.
+              </li>
+              <li>
+                <strong>UFUID sealing:</strong> Chameleon Ultra GUI has no documented Seal button — seal the tag
+                afterward via this PWA, Chameleon CLI raw commands, or a Proxmark3 before putting it in a Bambu AMS.
+              </li>
+            </ul>
           </div>
         </section>
 

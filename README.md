@@ -103,6 +103,17 @@ node scripts/build-library.mjs /path/to/Bambu-Lab-RFID-Library
 | **NTAG213/215/216 & 125 kHz LF** | **Incompatible** | Wrong protocol or frequency (including Bambu Store's own 25 mm NTAG215 adhesive tag). |
 | **Emulator Slot mode** | **Built-in testing** | Loads a tag into Chameleon Ultra HF Slots 1–8 for testing without blank tags. |
 
+**Chameleon Ultra FUID & UFUID support (This PWA vs App Store Chameleon Ultra GUI):**
+
+| Tag Type | Chameleon Ultra Hardware | This PWA (Direct USB / BLE) | App Store Chameleon Ultra GUI (iOS `.json` flow) |
+| --- | --- | --- | --- |
+| **FUID** *(recommended)* | **Yes** | **Full support** — FUID-safe write order (data blocks → Block 0 → Sector 0 trailer `87878769` last) + 64-block verify | **Supported** via Gen2 write *(see caveat below)* |
+| **UFUID** | **Yes** | **Full support** — backdoor write + 64-block verify + **built-in Seal** | **Write only** (Gen1 backdoor) — no built-in Seal button |
+
+> **Chameleon Ultra GUI caveats:**
+> - **FUID / Gen2 write ordering:** Upstream issue [`GameTec-live/ChameleonUltraGUI#984`](https://github.com/GameTec-live/ChameleonUltraGUI/issues/984) notes its Gen2 writer may apply restrictive sector trailers before data blocks (with verification audits open in [`#982`](https://github.com/GameTec-live/ChameleonUltraGUI/issues/982) / [`#985`](https://github.com/GameTec-live/ChameleonUltraGUI/issues/985)). Writing directly from this PWA (Mac/PC Chrome/Edge, Android Chrome, or iOS **Bluefy**) is safer for one-shot **FUID** tags; test 1 tag first if using the GUI app.
+> - **UFUID sealing:** Chameleon Ultra GUI has no documented Seal button — seal the tag afterward via this PWA, Chameleon CLI raw commands, or a Proxmark3 before inserting into a Bambu AMS.
+
 **Tag sizes & form factors:**
 - **25 mm thin round sticker / wet inlay (`~0.75 mm` or thinner) — Recommended sweet spot.** Fits flat against the cardboard core / inner flange without rubbing and matches most printed adapters.
 - **18–19 mm coil** — Matches genuine Bambu factory inlays; smaller coils have slightly shorter coupling range.
