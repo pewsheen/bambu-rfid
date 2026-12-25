@@ -838,6 +838,22 @@ a:hover {
   display: none;
 }
 
+/* Desktop / mouse devices: wrap filter chips & recent strip instead of requiring horizontal scroll */
+@media (min-width: 781px), (hover: hover) and (pointer: fine) {
+  .chip-row {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-right: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .recent-strip {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
 .recent-label {
   font-size: 11.5px;
   font-weight: 600;
@@ -3007,12 +3023,7 @@ a:hover {
   }
 }
 
-@media (max-width: 560px) {
-  .guide-dims-grid,
-  .guide-sync-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
+@media (max-width: 560px) and (pointer: coarse) {
   .guide-quick-nav {
     overflow-x: auto;
     flex-wrap: nowrap;
@@ -3023,6 +3034,13 @@ a:hover {
 
   .guide-quick-nav::-webkit-scrollbar {
     display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .guide-dims-grid,
+  .guide-sync-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .guide-badge {
