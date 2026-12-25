@@ -300,6 +300,11 @@ a:hover {
   border-color: color-mix(in srgb, var(--warn) 28%, transparent);
 }
 
+.conn-card.ios-cugui {
+  background: color-mix(in srgb, var(--info-soft) 55%, var(--surface));
+  border-color: color-mix(in srgb, var(--info) 28%, transparent);
+}
+
 .conn-info {
   display: flex;
   align-items: center;
@@ -328,6 +333,11 @@ a:hover {
 .conn-badge-icon.warn {
   background: var(--warn-soft);
   color: var(--warn);
+}
+
+.conn-badge-icon.info {
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .conn-title {
@@ -1272,6 +1282,29 @@ a:hover {
 }
 
 /* Export Row */
+.cugui-steps {
+  margin: 0;
+  padding: 10px 12px 10px 26px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cugui-steps strong {
+  color: var(--text);
+}
+
+.export-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
 .export-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

@@ -713,6 +713,7 @@ export const App: React.FC = () => {
           favorite={selectedFilament ? favorites.includes(selectedFilament.id) : false}
           onToggleFavorite={() => selectedFilament && handleToggleFavorite(selectedFilament.id)}
           device={device}
+          platform={platform}
           writeMode={writeMode}
           onChangeWriteMode={setWriteMode}
           sealUfuidAfterWrite={sealUfuidAfterWrite}

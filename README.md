@@ -13,13 +13,20 @@ Both share the exact same generated library in `public/library/`.
 
 ## Avoiding the $99/yr Apple Developer Account Expiration
 
-Apple requires **free Apple ID** native app signatures to expire every **7 days** (up to **3** active sideloaded apps). Here are the three ways to run Bambu RFID Studio without surprises:
+Apple requires **free Apple ID** native app signatures to expire every **7 days** (up to **3** active sideloaded apps). Here are the ways to run Bambu RFID Studio on iOS without surprises:
 
 | Option | Cost | Expiration | iOS Bluetooth | Best For |
 | --- | --- | --- | --- | --- |
-| **Native iOS App via SideStore** (recommended) | **$0** | Auto-refreshes every 7 days **on-device** (no computer needed after setup) | **Native CoreBluetooth** (works standalone) | Best iOS & **iPhone Duo** experience without paying $99/yr |
-| **PWA via Bluefy** | **$0** | **Never expires** | Works inside **Bluefy** browser | Zero signing, zero VPN, zero 3-app cap; also works on Mac/PC via USB |
+| **PWA (Safari) + Chameleon Ultra GUI** | **$0** | **Never expires** | App Store **Chameleon Ultra GUI** | **Zero sideloading, zero signing, real Safari Home Screen PWA** |
+| **Native iOS App via SideStore** | **$0** | Auto-refreshes every 7 days **on-device** (no computer needed after setup) | **Native CoreBluetooth** (works standalone) | Single-app iOS & **iPhone Duo** experience without paying $99/yr |
+| **PWA via Bluefy** | **$0** | **Never expires** | Works inside **Bluefy** browser | One-tap in-browser BLE on iOS; also works on Mac/PC via USB |
 | **Paid Apple Developer Program** | $99/yr | 1 year (or TestFlight/App Store) | Native CoreBluetooth | Unlimited apps & no 7-day refresh |
+
+### Using PWA (Safari) + App Store Chameleon Ultra GUI (No Sideloading)
+
+1. Open Bambu RFID Studio in **iOS Safari** (optionally **Share → Add to Home Screen**).
+2. Select any filament and tap **Send to Chameleon GUI (.json)** → **Save to Files** (or share directly). The exported `.json` uses Chameleon Ultra GUI's native `CardSave` format with the filament name, swatch color, UID, SAK, and ATQA already filled in.
+3. Open **[Chameleon Ultra GUI](https://apps.apple.com/app/chameleon-ultra-gui/id6462919364)** (free on the App Store) → **Saved Cards** → **`+`** → pick the `.json` file, then **Write to Tag** (use **FUID** for Bambu AMS) or load it into an **Emulator Slot**.
 
 ### Building the Native iOS App (Unsigned `.ipa` for SideStore / AltStore)
 

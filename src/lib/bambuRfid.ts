@@ -300,6 +300,80 @@ export function exportToFlipperNfc(dump: Uint8Array): string {
   return lines.join('\n') + '\n'
 }
 
+export const CHAMELEON_ULTRA_GUI_TAG_MIFARE_1K = 1001
+
+function generateUuidV4(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID()
+  }
+  const bytes = new Uint8Array(16)
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes)
+  } else {
+    for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256)
+  }
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const h = bytesToHex(bytes).toLowerCase()
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
+function normalizeColorHex(raw?: string): string {
+  const clean = (raw ?? '').trim().replace(/^#/, '')
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) return `#${clean.toLowerCase()}`
+  return '#ff5722'
+}
+
+/**
+ * Builds a clean filename with no extra dots before `.json`, because Chameleon
+ * Ultra GUI derives imported card names via `basename(file.path).split('.')[0]`.
+ */
+export function buildCuguiCardFilename(name: string, uidHex: string): string {
+  const safeName = name
+    .replace(/\./g, ' ')
+    .replace(/[\\/:*?"<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim() || 'Bambu Filament'
+  const safeUid = uidHex.replace(/[^0-9a-fA-F]/g, '').toUpperCase()
+  return safeUid ? `${safeName} (${safeUid}).json` : `${safeName}.json`
+}
+
+/**
+ * Exports a 1024-byte MIFARE Classic 1K dump as a native Chameleon Ultra GUI
+ * `CardSave` JSON record so it imports immediately with name, color, UID, SAK,
+ * and ATQA intact (no manual metadata dialog required).
+ *
+ * Byte-order note: Chameleon Ultra GUI's `scan14443aTag()` stores ATQA reversed
+ * (`[dump[7], dump[6]]`, e.g. `[0, 4]`), and `setMf1AntiCollision()` reverses it
+ * back to ISO14443-3A wire order (`[dump[6], dump[7]]`) when writing to hardware.
+ */
+export function exportToChameleonGuiJson(
+  dump: Uint8Array,
+  options: { name: string; colorHex?: string },
+): string {
+  if (dump.length !== DUMP_SIZE) throw new Error('Expected 1024-byte dump')
+  const data: number[][] = []
+  for (let b = 0; b < TOTAL_BLOCKS; b++) {
+    data.push(Array.from(dump.subarray(b * BLOCK_SIZE, b * BLOCK_SIZE + BLOCK_SIZE)))
+  }
+  return JSON.stringify(
+    {
+      id: generateUuidV4(),
+      uid: formatUidSpaced(bytesToHex(dump.subarray(0, 4))),
+      sak: dump[5],
+      atqa: [dump[7], dump[6]],
+      ats: [],
+      name: options.name.trim() || `Bambu ${bytesToHex(dump.subarray(0, 4))}`,
+      tag: CHAMELEON_ULTRA_GUI_TAG_MIFARE_1K,
+      color: normalizeColorHex(options.colorHex),
+      data,
+      extra: {},
+    },
+    null,
+    2,
+  )
+}
+
 export function exportToPm3Json(dump: Uint8Array): string {
   if (dump.length !== DUMP_SIZE) throw new Error('Expected 1024-byte dump')
   const blocks: Record<string, string> = {}
@@ -317,7 +391,8 @@ export function exportToPm3Json(dump: Uint8Array): string {
   }
   return JSON.stringify(
     {
-      Created: 'bambu-rfid-studio',
+      // Chameleon Ultra GUI detects Proxmark3 JSON specifically by this value.
+      Created: 'proxmark3',
       FileType: 'mfc v2',
       Card: {
         UID: bytesToHex(dump.subarray(0, 4)),
@@ -356,19 +431,37 @@ export function parseImportedDumpFile(
 
   const text = new TextDecoder().decode(bytes)
   if (ext === 'json') {
-    const json = JSON.parse(text) as { blocks?: Record<string, string> }
-    if (!json.blocks || typeof json.blocks !== 'object') {
-      throw new Error('JSON file does not contain a "blocks" map.')
+    const json = JSON.parse(text) as { blocks?: Record<string, string>; data?: unknown }
+    if (json.blocks && typeof json.blocks === 'object') {
+      const out = new Uint8Array(DUMP_SIZE)
+      for (let b = 0; b < TOTAL_BLOCKS; b++) {
+        const hex = json.blocks[String(b)]
+        if (!hex) throw new Error(`Missing block ${b} in JSON dump.`)
+        const row = hexToBytes(hex.replaceAll('-', '0'))
+        if (row.length !== 16) throw new Error(`Block ${b} has invalid byte length (${row.length}).`)
+        out.set(row, b * 16)
+      }
+      return { bytes: out, format: 'json' }
     }
-    const out = new Uint8Array(DUMP_SIZE)
-    for (let b = 0; b < TOTAL_BLOCKS; b++) {
-      const hex = json.blocks[String(b)]
-      if (!hex) throw new Error(`Missing block ${b} in JSON dump.`)
-      const row = hexToBytes(hex.replaceAll('-', '0'))
-      if (row.length !== 16) throw new Error(`Block ${b} has invalid byte length (${row.length}).`)
-      out.set(row, b * 16)
+    // Chameleon Ultra GUI CardSave JSON format (`data`: 64 arrays of 16 byte ints)
+    if (Array.isArray(json.data) && json.data.length === TOTAL_BLOCKS) {
+      const out = new Uint8Array(DUMP_SIZE)
+      for (let b = 0; b < TOTAL_BLOCKS; b++) {
+        const row = json.data[b]
+        if (!Array.isArray(row) || row.length !== BLOCK_SIZE) {
+          throw new Error(`Block ${b} in Chameleon Ultra GUI JSON has invalid byte length.`)
+        }
+        for (let i = 0; i < BLOCK_SIZE; i++) {
+          const val = Number(row[i])
+          if (!Number.isInteger(val) || val < 0 || val > 255) {
+            throw new Error(`Block ${b} byte ${i} in Chameleon Ultra GUI JSON is out of range.`)
+          }
+          out[b * BLOCK_SIZE + i] = val
+        }
+      }
+      return { bytes: out, format: 'json' }
     }
-    return { bytes: out, format: 'json' }
+    throw new Error('JSON file does not contain a Proxmark3 "blocks" map or Chameleon Ultra GUI "data" array.')
   }
 
   if (ext === 'nfc') {
@@ -404,4 +497,32 @@ export function triggerFileDownload(data: Uint8Array | string, filename: string,
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+/**
+ * On mobile/iOS Safari, opens the native Share Sheet when file sharing is
+ * supported so users can save directly to Files or send to Chameleon Ultra GUI.
+ * Falls back to a standard browser download everywhere else.
+ */
+export async function shareOrDownloadFile(
+  data: Uint8Array | string,
+  filename: string,
+  mime = 'application/octet-stream',
+  preferShare = false,
+): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (preferShare && typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+    const blobPart = typeof data === 'string' ? data : toArrayBuffer(data)
+    const file = new File([blobPart], filename, { type: mime })
+    if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: filename })
+        return 'shared'
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return 'cancelled'
+        // Fall through to standard download if share fails for another reason.
+      }
+    }
+  }
+  triggerFileDownload(data, filename, mime)
+  return 'downloaded'
 }

@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
+  CHAMELEON_ULTRA_GUI_TAG_MIFARE_1K,
   DUMP_SIZE,
+  buildCuguiCardFilename,
   bytesToHex,
   computeBcc,
   deriveBambuKeys,
+  exportToChameleonGuiJson,
   exportToFlipperNfc,
   exportToKeyBin,
   exportToPm3Json,
   formatProductionDate,
+  formatUidSpaced,
   parseAndVerifyBambuDump,
   parseImportedDumpFile,
   validateForWrite,
@@ -51,7 +55,7 @@ describe('bambuRfid crypto & parser', () => {
     expect(validateForWrite(meta, sample)).toEqual([])
   })
 
-  it('round-trips dumps through Flipper .nfc, Proxmark3 .json, and raw .bin', () => {
+  it('round-trips dumps through Flipper .nfc, Proxmark3 .json, Chameleon Ultra GUI .json, and raw .bin', () => {
     const dumps = fs.readFileSync(primaryDumpsPath)
     const sample = new Uint8Array(dumps.subarray(0, DUMP_SIZE))
 
@@ -61,9 +65,30 @@ describe('bambuRfid crypto & parser', () => {
     expect(bytesToHex(fromNfc.bytes)).toBe(bytesToHex(sample))
 
     const jsonText = exportToPm3Json(sample)
+    expect(JSON.parse(jsonText).Created).toBe('proxmark3')
     const fromJson = parseImportedDumpFile('test.json', new TextEncoder().encode(jsonText))
     expect(fromJson.format).toBe('json')
     expect(bytesToHex(fromJson.bytes)).toBe(bytesToHex(sample))
+
+    const cuguiText = exportToChameleonGuiJson(sample, {
+      name: 'PLA Basic - Bambu Green',
+      colorHex: '#00AE42',
+    })
+    const cugui = JSON.parse(cuguiText)
+    expect(cugui.tag).toBe(CHAMELEON_ULTRA_GUI_TAG_MIFARE_1K)
+    expect(cugui.uid).toBe(formatUidSpaced(bytesToHex(sample.subarray(0, 4))))
+    expect(cugui.sak).toBe(sample[5])
+    expect(cugui.atqa).toEqual([sample[7], sample[6]])
+    expect(cugui.ats).toEqual([])
+    expect(cugui.color).toBe('#00ae42')
+    expect(cugui.data).toHaveLength(64)
+    expect(cugui.data[0]).toHaveLength(16)
+    expect(cugui.extra).toEqual({})
+    expect(cugui.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
+
+    const fromCugui = parseImportedDumpFile('PLA Basic.json', new TextEncoder().encode(cuguiText))
+    expect(fromCugui.format).toBe('json')
+    expect(bytesToHex(fromCugui.bytes)).toBe(bytesToHex(sample))
 
     const fromBin = parseImportedDumpFile('test.bin', sample)
     expect(fromBin.format).toBe('bin')
@@ -73,6 +98,13 @@ describe('bambuRfid crypto & parser', () => {
     expect(keyBin.length).toBe(192)
     expect(bytesToHex(keyBin.subarray(0, 6))).toBe(bytesToHex(sample.subarray(48, 54)))
     expect(bytesToHex(keyBin.subarray(96, 102))).toBe(bytesToHex(sample.subarray(58, 64)))
+  })
+
+  it('sanitizes Chameleon Ultra GUI filenames without extra dots before .json', () => {
+    expect(buildCuguiCardFilename('PLA Matte 1.75 / Ivory: White', '0a8bd1f2')).toBe(
+      'PLA Matte 1 75 Ivory White (0A8BD1F2).json',
+    )
+    expect(buildCuguiCardFilename('...', '')).toBe('Bambu Filament.json')
   })
 
   it('flags corrupted BCC and zeroed signature during validation', async () => {

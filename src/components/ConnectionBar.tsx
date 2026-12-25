@@ -8,7 +8,6 @@ import {
   PlugZap,
   Unplug,
   Usb,
-  AlertTriangle,
 } from 'lucide-react'
 import type { DeviceInfo, PlatformCapabilities, TransportType } from '../types'
 
@@ -31,17 +30,17 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
   onDisconnect,
   onDismissError,
 }) => {
-  const showIosBleHelp = platform.isIOS && !platform.hasWebBluetooth && !device
+  const showIosCuguiFlow = platform.isIOS && !platform.hasWebBluetooth && !device
 
   return (
     <section className="conn-strip" id="connection-section" aria-label="Chameleon Ultra connection">
-      <div className={`conn-card ${showIosBleHelp ? 'ios-warn' : ''}`}>
+      <div className={`conn-card ${showIosCuguiFlow ? 'ios-cugui' : ''}`}>
         <div className="conn-info">
-          <div className={`conn-badge-icon ${device ? 'connected' : showIosBleHelp ? 'warn' : ''}`}>
+          <div className={`conn-badge-icon ${device ? 'connected' : showIosCuguiFlow ? 'info' : ''}`}>
             {device ? (
               device.transport === 'serial' ? <Usb size={18} /> : <Bluetooth size={18} />
-            ) : showIosBleHelp ? (
-              <AlertTriangle size={18} />
+            ) : showIosCuguiFlow ? (
+              <Bluetooth size={18} />
             ) : (
               <PlugZap size={18} />
             )}
@@ -74,21 +73,30 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                   )}
                 </div>
               </>
-            ) : showIosBleHelp ? (
+            ) : showIosCuguiFlow ? (
               <>
                 <div className="conn-title">
-                  Bluetooth Web API unavailable in iOS Safari / Home Screen PWA
+                  <span>iOS Safari Mode · Chameleon Ultra GUI</span>
+                  <span className="code-chip">Zero Expiration</span>
                 </div>
                 <div className="conn-desc">
-                  Apple blocks Web Bluetooth inside Safari and iOS WebKit browsers. Open this page in{' '}
+                  Safari blocks Web Bluetooth, so pick any filament below and tap <strong>Send to Chameleon GUI</strong> to save/share a ready-to-import <code>.json</code> card (with name &amp; color) into{' '}
+                  <a
+                    href="https://apps.apple.com/app/chameleon-ultra-gui/id6462919364"
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Chameleon Ultra GUI <ExternalLink size={11} style={{ verticalAlign: 'middle' }} />
+                  </a>
+                  . Prefer direct BLE in-browser? Use{' '}
                   <a
                     href="https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055"
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Bluefy <ExternalLink size={11} style={{ verticalAlign: 'middle' }} />
-                  </a>{' '}
-                  (free Web BLE browser) to connect your Chameleon Ultra over Bluetooth on iPhone/iPad, or use Chrome/Edge on Mac/PC for USB.
+                    Bluefy
+                  </a>
+                  .
                 </div>
               </>
             ) : (
@@ -103,7 +111,7 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
                         ? 'Bluetooth LE is ready in this browser.'
                         : platform.hasWebSerial
                           ? 'USB Serial is ready in this browser.'
-                          : 'Use Chrome or Edge on Mac/PC for USB Serial & Bluetooth LE, or Bluefy on iOS.'}
+                          : 'Use Chrome or Edge on Mac/PC for USB Serial & Bluetooth LE, or Safari + Chameleon Ultra GUI on iOS.'}
                 </div>
               </>
             )}
@@ -120,6 +128,16 @@ export const ConnectionBar: React.FC<ConnectionBarProps> = ({
             >
               <Unplug size={14} /> Disconnect
             </button>
+          ) : showIosCuguiFlow ? (
+            <a
+              id="btn-get-cugui"
+              className="btn btn-primary btn-sm"
+              href="https://apps.apple.com/app/chameleon-ultra-gui/id6462919364"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Get Chameleon GUI <ExternalLink size={13} />
+            </a>
           ) : (
             <>
               <button

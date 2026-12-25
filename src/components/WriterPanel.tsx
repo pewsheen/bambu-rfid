@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   CheckCircle2,
   Download,
+  ExternalLink,
   Loader2,
   Lock,
   Radio,
   RefreshCw,
   ScanLine,
+  Share,
   ShieldAlert,
   Star,
   Trash2,
@@ -20,15 +22,19 @@ import type {
   FilamentItem,
   LogEntry,
   ParsedBambuMeta,
+  PlatformCapabilities,
   TagInspection,
   WriteMode,
 } from '../types'
 import {
+  buildCuguiCardFilename,
+  exportToChameleonGuiJson,
   exportToFlipperNfc,
   exportToKeyBin,
   exportToPm3Json,
   formatProductionDate,
   formatUidSpaced,
+  shareOrDownloadFile,
   triggerFileDownload,
 } from '../lib/bambuRfid'
 import { SpoolSwatch } from './SpoolSwatch'
@@ -46,6 +52,7 @@ interface WriterPanelProps {
   favorite: boolean
   onToggleFavorite: () => void
   device: DeviceInfo | null
+  platform: PlatformCapabilities
   writeMode: WriteMode
   onChangeWriteMode: (mode: WriteMode) => void
   sealUfuidAfterWrite: boolean
@@ -78,6 +85,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   favorite,
   onToggleFavorite,
   device,
+  platform,
   writeMode,
   onChangeWriteMode,
   sealUfuidAfterWrite,
@@ -100,6 +108,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
 }) => {
   const [confirmSealCheck, setConfirmSealCheck] = useState(false)
   const [show3DModal, setShow3DModal] = useState(false)
+  const [cuguiStatus, setCuguiStatus] = useState<string | null>(null)
   const logEndRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
@@ -136,6 +145,16 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
     : filament?.subtype ?? 'PLA Basic'
   const uidHex = activeMeta?.uid ?? selectedVariant?.uids[uidIndex]?.uid ?? ''
   const prodDate = activeMeta?.productionDate ?? selectedVariant?.uids[uidIndex]?.productionDate ?? ''
+  const cuguiCardName = customDump
+    ? customDump.name
+    : filament
+      ? `${filament.subtype} - ${filament.colorName}`
+      : `Bambu ${uidHex}`
+  const isIosCuguiFlow = platform.isIOS && !platform.hasWebBluetooth && !device
+
+  useEffect(() => {
+    setCuguiStatus(null)
+  }, [uidHex, displayTitle])
 
   const canWrite =
     Boolean(device) &&
@@ -143,6 +162,21 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
     Boolean(activeBytes) &&
     validationIssues.length === 0 &&
     (writeMode !== 'gen1a-ufuid' || !sealUfuidAfterWrite || confirmSealCheck)
+
+  const handleExportCugui = async (preferShare: boolean) => {
+    if (!activeBytes || !uidHex) return
+    const filename = buildCuguiCardFilename(cuguiCardName, uidHex)
+    const json = exportToChameleonGuiJson(activeBytes, {
+      name: `${cuguiCardName} (${uidHex})`,
+      colorHex: colors[0],
+    })
+    const outcome = await shareOrDownloadFile(json, filename, 'application/json', preferShare)
+    if (outcome === 'shared') {
+      setCuguiStatus(`Shared ${filename} — import it in Chameleon Ultra GUI → Saved Cards → +.`)
+    } else if (outcome === 'downloaded') {
+      setCuguiStatus(`Saved ${filename} — open Chameleon Ultra GUI → Saved Cards → + to import.`)
+    }
+  }
 
   const handleExport = (kind: 'bin' | 'json' | 'nfc' | 'key') => {
     if (!activeBytes || !uidHex) return
@@ -371,259 +405,323 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
               )}
 
               {/* Chameleon Ultra Writer Controls */}
-              <div className="panel-section">
-                <div className="section-label">
-                  <span>Write Target</span>
-                  <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
-                    LED side of Chameleon
-                  </span>
-                </div>
-
-                <div className="segmented" role="tablist" aria-label="Write target mode">
-                  <button
-                    id="mode-fuid-gen2"
-                    role="tab"
-                    type="button"
-                    aria-selected={writeMode === 'fuid-gen2'}
-                    className={`seg-btn ${writeMode === 'fuid-gen2' ? 'active' : ''}`}
-                    onClick={() => onChangeWriteMode('fuid-gen2')}
-                  >
-                    FUID / Gen2
-                  </button>
-                  <button
-                    id="mode-gen1a-ufuid"
-                    role="tab"
-                    type="button"
-                    aria-selected={writeMode === 'gen1a-ufuid'}
-                    className={`seg-btn ${writeMode === 'gen1a-ufuid' ? 'active' : ''}`}
-                    onClick={() => onChangeWriteMode('gen1a-ufuid')}
-                  >
-                    UFUID / Gen1a
-                  </button>
-                  <button
-                    id="mode-emu-slot"
-                    role="tab"
-                    type="button"
-                    aria-selected={writeMode === 'emu-slot'}
-                    className={`seg-btn ${writeMode === 'emu-slot' ? 'active' : ''}`}
-                    onClick={() => onChangeWriteMode('emu-slot')}
-                  >
-                    Emulator Slot
-                  </button>
-                </div>
-
-                {writeMode === 'fuid-gen2' && (
-                  <div className="mode-hint">
-                    Writes Sectors 1–15 and Sector 0 data blocks first, then <strong>Block 0 (UID)</strong>, and finally Sector 0 keys/ACL. Best for write-once <strong>FUID</strong> tags (recommended for Bambu AMS).
+              {isIosCuguiFlow ? (
+                <div className="panel-section">
+                  <div className="section-label">
+                    <span>Chameleon Ultra GUI</span>
+                    <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
+                      iOS Safari · Zero Expiration
+                    </span>
                   </div>
-                )}
 
-                {writeMode === 'gen1a-ufuid' && (
-                  <>
-                    <div className="mode-hint warn">
-                      Plain Gen1a tags are rejected by Bambu AMS. Only use <strong>UFUID</strong> (sealable) tags and seal them after verifying.
-                    </div>
-                    <label className="checkbox-row">
-                      <input
-                        type="checkbox"
-                        checked={sealUfuidAfterWrite}
-                        onChange={(e) => onToggleSealAfterWrite(e.target.checked)}
-                      />
-                      <span>Seal UFUID after 64/64 verify (required for AMS)</span>
-                    </label>
-                    {sealUfuidAfterWrite && (
-                      <label className="checkbox-row" style={{ color: 'var(--warn)', fontWeight: 500 }}>
-                        <input
-                          type="checkbox"
-                          checked={confirmSealCheck}
-                          onChange={(e) => setConfirmSealCheck(e.target.checked)}
-                        />
-                        <span>I understand sealing permanently locks Block 0 / magic backdoor.</span>
-                      </label>
-                    )}
-                  </>
-                )}
-
-                {writeMode === 'emu-slot' && (
-                  <>
-                    <div className="mode-hint">
-                      Uploads this complete Bambu tag into an onboard Chameleon Ultra HF slot and switches to Emulator mode — great for testing without blank tags.
-                    </div>
-                    <div className="slot-grid">
-                      {[0, 1, 2, 3, 4, 5, 6, 7].map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          className={`slot-btn ${emuSlot === s ? 'active' : ''}`}
-                          onClick={() => onChangeEmuSlot(s)}
-                        >
-                          Slot {s + 1}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-
-                {/* Detected Tag Badge */}
-                {lastInspection && (
-                  <div
-                    className={`inline-alert ${
-                      lastInspection.kind === 'locked-other' ? 'error' : 'info'
-                    }`}
-                  >
-                    <ScanLine size={14} style={{ flexShrink: 0, marginTop: 1 }} />
-                    <div>
-                      <strong className="mono">{formatUidSpaced(lastInspection.uid)}</strong> ·{' '}
-                      {lastInspection.summary}
-                    </div>
-                  </div>
-                )}
-
-                {/* Action Buttons */}
-                <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
-                  {writeMode !== 'emu-slot' && (
-                    <button
-                      id="btn-detect-tag"
-                      type="button"
-                      className="btn btn-secondary btn-lg"
-                      disabled={!device || busy}
-                      onClick={onDetectTag}
-                      title="Non-destructively inspect the tag on Chameleon Ultra"
-                    >
-                      <ScanLine size={16} />
-                      Detect
-                    </button>
-                  )}
                   <button
-                    id="btn-write-tag"
+                    id="btn-send-cugui"
                     type="button"
                     className="btn btn-primary btn-lg btn-full"
-                    disabled={!canWrite}
-                    onClick={onWrite}
+                    disabled={!activeBytes || validationIssues.length > 0}
+                    onClick={() => void handleExportCugui(true)}
                   >
-                    {busy ? (
-                      <Loader2 size={16} className="spinner" />
-                    ) : writeMode === 'emu-slot' ? (
-                      <Radio size={16} />
-                    ) : (
-                      <Zap size={16} />
-                    )}
-                    {writeMode === 'emu-slot'
-                      ? `Load into Slot ${emuSlot + 1}`
-                      : 'Write & Verify Tag'}
+                    <Share size={16} />
+                    Send to Chameleon GUI (.json)
                   </button>
-                </div>
 
-                {writeMode === 'gen1a-ufuid' && !busy && device && (
-                  <button
-                    type="button"
-                    className="btn btn-warn btn-sm btn-full"
-                    onClick={onSealOnly}
-                    title="Send UFUID seal sequence to an already-written UFUID tag"
-                  >
-                    <Lock size={13} /> Seal Placed UFUID Tag Only…
-                  </button>
-                )}
-
-                {!device && (
-                  <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-faint)', textAlign: 'center' }}>
-                    Connect your Chameleon Ultra above via USB or Bluetooth to write tags.
-                  </p>
-                )}
-
-                {/* Progress */}
-                {progress && (
-                  <div className="progress-wrap">
-                    <div className="progress-label">
-                      <span>{progress.label}</span>
-                      <span className="mono">
-                        {Math.round((progress.current / Math.max(1, progress.total)) * 100)}%
-                      </span>
+                  {cuguiStatus && (
+                    <div className="inline-alert info" role="status">
+                      <CheckCircle2 size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <div>{cuguiStatus}</div>
                     </div>
-                    <div className="progress-track">
-                      <div
-                        className="progress-fill"
-                        style={{
-                          width: `${Math.min(100, (progress.current / Math.max(1, progress.total)) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Console Log */}
-                {logs.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <div className="section-label">
-                      <span>Activity Log</span>
-                      <button
-                        type="button"
-                        onClick={onClearLogs}
-                        style={{
-                          border: 'none',
-                          background: 'transparent',
-                          color: 'var(--text-faint)',
-                          padding: 0,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 3,
-                          fontSize: 11,
-                        }}
+                  <ol className="cugui-steps">
+                    <li>
+                      Tap <strong>Send to Chameleon GUI</strong> and choose <strong>Save to Files</strong> (or share directly).
+                    </li>
+                    <li>
+                      Open{' '}
+                      <a
+                        href="https://apps.apple.com/app/chameleon-ultra-gui/id6462919364"
+                        target="_blank"
+                        rel="noreferrer"
                       >
-                        <Trash2 size={11} /> Clear
-                      </button>
-                    </div>
-                    <div className="log-console" role="log" aria-live="polite">
-                      {logs.map((entry) => (
-                        <div key={entry.id} className={`log-line ${entry.level}`}>
-                          <span className="log-time">{entry.time}</span>
-                          <span className="log-msg">{entry.message}</span>
-                        </div>
-                      ))}
-                      <div ref={logEndRef} />
-                    </div>
+                        <strong>Chameleon Ultra GUI</strong> <ExternalLink size={10} style={{ verticalAlign: 'middle' }} />
+                      </a>{' '}
+                      → <strong>Saved Cards</strong> → <strong>+</strong> and pick the <code>.json</code> file. Name &amp; color load automatically.
+                    </li>
+                    <li>
+                      Tap the card → <strong>Write to Tag</strong> (use <strong>FUID</strong> for Bambu AMS) or assign it to an <strong>Emulator Slot</strong>.
+                    </li>
+                  </ol>
+                </div>
+              ) : (
+                <div className="panel-section">
+                  <div className="section-label">
+                    <span>Write Target</span>
+                    <span style={{ fontSize: 10.5, fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
+                      LED side of Chameleon
+                    </span>
                   </div>
-                )}
-              </div>
+
+                  <div className="segmented" role="tablist" aria-label="Write target mode">
+                    <button
+                      id="mode-fuid-gen2"
+                      role="tab"
+                      type="button"
+                      aria-selected={writeMode === 'fuid-gen2'}
+                      className={`seg-btn ${writeMode === 'fuid-gen2' ? 'active' : ''}`}
+                      onClick={() => onChangeWriteMode('fuid-gen2')}
+                    >
+                      FUID / Gen2
+                    </button>
+                    <button
+                      id="mode-gen1a-ufuid"
+                      role="tab"
+                      type="button"
+                      aria-selected={writeMode === 'gen1a-ufuid'}
+                      className={`seg-btn ${writeMode === 'gen1a-ufuid' ? 'active' : ''}`}
+                      onClick={() => onChangeWriteMode('gen1a-ufuid')}
+                    >
+                      UFUID / Gen1a
+                    </button>
+                    <button
+                      id="mode-emu-slot"
+                      role="tab"
+                      type="button"
+                      aria-selected={writeMode === 'emu-slot'}
+                      className={`seg-btn ${writeMode === 'emu-slot' ? 'active' : ''}`}
+                      onClick={() => onChangeWriteMode('emu-slot')}
+                    >
+                      Emulator Slot
+                    </button>
+                  </div>
+
+                  {writeMode === 'fuid-gen2' && (
+                    <div className="mode-hint">
+                      Writes Sectors 1–15 and Sector 0 data blocks first, then <strong>Block 0 (UID)</strong>, and finally Sector 0 keys/ACL. Best for write-once <strong>FUID</strong> tags (recommended for Bambu AMS).
+                    </div>
+                  )}
+
+                  {writeMode === 'gen1a-ufuid' && (
+                    <>
+                      <div className="mode-hint warn">
+                        Plain Gen1a tags are rejected by Bambu AMS. Only use <strong>UFUID</strong> (sealable) tags and seal them after verifying.
+                      </div>
+                      <label className="checkbox-row">
+                        <input
+                          type="checkbox"
+                          checked={sealUfuidAfterWrite}
+                          onChange={(e) => onToggleSealAfterWrite(e.target.checked)}
+                        />
+                        <span>Seal UFUID after 64/64 verify (required for AMS)</span>
+                      </label>
+                      {sealUfuidAfterWrite && (
+                        <label className="checkbox-row" style={{ color: 'var(--warn)', fontWeight: 500 }}>
+                          <input
+                            type="checkbox"
+                            checked={confirmSealCheck}
+                            onChange={(e) => setConfirmSealCheck(e.target.checked)}
+                          />
+                          <span>I understand sealing permanently locks Block 0 / magic backdoor.</span>
+                        </label>
+                      )}
+                    </>
+                  )}
+
+                  {writeMode === 'emu-slot' && (
+                    <>
+                      <div className="mode-hint">
+                        Uploads this complete Bambu tag into an onboard Chameleon Ultra HF slot and switches to Emulator mode — great for testing without blank tags.
+                      </div>
+                      <div className="slot-grid">
+                        {[0, 1, 2, 3, 4, 5, 6, 7].map((s) => (
+                          <button
+                            key={s}
+                            type="button"
+                            className={`slot-btn ${emuSlot === s ? 'active' : ''}`}
+                            onClick={() => onChangeEmuSlot(s)}
+                          >
+                            Slot {s + 1}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {/* Detected Tag Badge */}
+                  {lastInspection && (
+                    <div
+                      className={`inline-alert ${
+                        lastInspection.kind === 'locked-other' ? 'error' : 'info'
+                      }`}
+                    >
+                      <ScanLine size={14} style={{ flexShrink: 0, marginTop: 1 }} />
+                      <div>
+                        <strong className="mono">{formatUidSpaced(lastInspection.uid)}</strong> ·{' '}
+                        {lastInspection.summary}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Action Buttons */}
+                  <div style={{ display: 'flex', gap: 8, marginTop: 2 }}>
+                    {writeMode !== 'emu-slot' && (
+                      <button
+                        id="btn-detect-tag"
+                        type="button"
+                        className="btn btn-secondary btn-lg"
+                        disabled={!device || busy}
+                        onClick={onDetectTag}
+                        title="Non-destructively inspect the tag on Chameleon Ultra"
+                      >
+                        <ScanLine size={16} />
+                        Detect
+                      </button>
+                    )}
+                    <button
+                      id="btn-write-tag"
+                      type="button"
+                      className="btn btn-primary btn-lg btn-full"
+                      disabled={!canWrite}
+                      onClick={onWrite}
+                    >
+                      {busy ? (
+                        <Loader2 size={16} className="spinner" />
+                      ) : writeMode === 'emu-slot' ? (
+                        <Radio size={16} />
+                      ) : (
+                        <Zap size={16} />
+                      )}
+                      {writeMode === 'emu-slot'
+                        ? `Load into Slot ${emuSlot + 1}`
+                        : 'Write & Verify Tag'}
+                    </button>
+                  </div>
+
+                  {writeMode === 'gen1a-ufuid' && !busy && device && (
+                    <button
+                      type="button"
+                      className="btn btn-warn btn-sm btn-full"
+                      onClick={onSealOnly}
+                      title="Send UFUID seal sequence to an already-written UFUID tag"
+                    >
+                      <Lock size={13} /> Seal Placed UFUID Tag Only…
+                    </button>
+                  )}
+
+                  {!device && (
+                    <p style={{ margin: 0, fontSize: 11.5, color: 'var(--text-faint)', textAlign: 'center' }}>
+                      Connect your Chameleon Ultra above via USB or Bluetooth to write tags.
+                    </p>
+                  )}
+
+                  {/* Progress */}
+                  {progress && (
+                    <div className="progress-wrap">
+                      <div className="progress-label">
+                        <span>{progress.label}</span>
+                        <span className="mono">
+                          {Math.round((progress.current / Math.max(1, progress.total)) * 100)}%
+                        </span>
+                      </div>
+                      <div className="progress-track">
+                        <div
+                          className="progress-fill"
+                          style={{
+                            width: `${Math.min(100, (progress.current / Math.max(1, progress.total)) * 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Console Log */}
+                  {logs.length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
+                      <div className="section-label">
+                        <span>Activity Log</span>
+                        <button
+                          type="button"
+                          onClick={onClearLogs}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--text-faint)',
+                            padding: 0,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 3,
+                            fontSize: 11,
+                          }}
+                        >
+                          <Trash2 size={11} /> Clear
+                        </button>
+                      </div>
+                      <div className="log-console" role="log" aria-live="polite">
+                        {logs.map((entry) => (
+                          <div key={entry.id} className={`log-line ${entry.level}`}>
+                            <span className="log-time">{entry.time}</span>
+                            <span className="log-msg">{entry.message}</span>
+                          </div>
+                        ))}
+                        <div ref={logEndRef} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Export Section */}
               <div className="panel-section">
                 <div className="section-label">
-                  <span>Export Tag Files</span>
+                  <span>{isIosCuguiFlow ? 'Other Export Formats' : 'Export Tag Files'}</span>
                 </div>
-                <div className="export-grid">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={!activeBytes}
-                    onClick={() => handleExport('bin')}
-                  >
-                    <Download size={12} /> .bin
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={!activeBytes}
-                    onClick={() => handleExport('json')}
-                  >
-                    <Download size={12} /> .json
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={!activeBytes}
-                    onClick={() => handleExport('nfc')}
-                  >
-                    <Download size={12} /> .nfc
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    disabled={!activeBytes}
-                    onClick={() => handleExport('key')}
-                  >
-                    <Download size={12} /> keys
-                  </button>
+                <div className="export-stack">
+                  {!isIosCuguiFlow && (
+                    <button
+                      id="btn-export-cugui"
+                      type="button"
+                      className="btn btn-secondary btn-sm btn-full"
+                      disabled={!activeBytes}
+                      onClick={() => void handleExportCugui(false)}
+                      title="Native Chameleon Ultra GUI saved-card JSON (imports with name & color)"
+                    >
+                      <Download size={12} /> Chameleon Ultra GUI (.json)
+                    </button>
+                  )}
+                  <div className="export-grid">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={!activeBytes}
+                      onClick={() => handleExport('bin')}
+                    >
+                      <Download size={12} /> .bin
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={!activeBytes}
+                      onClick={() => handleExport('json')}
+                      title="Proxmark3 mfc v2 JSON dump"
+                    >
+                      <Download size={12} /> PM3
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={!activeBytes}
+                      onClick={() => handleExport('nfc')}
+                    >
+                      <Download size={12} /> .nfc
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={!activeBytes}
+                      onClick={() => handleExport('key')}
+                    >
+                      <Download size={12} /> keys
+                    </button>
+                  </div>
                 </div>
               </div>
             </>
