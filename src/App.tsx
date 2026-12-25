@@ -590,17 +590,8 @@ export const App: React.FC = () => {
         filamentCount={catalog?.stats.filamentCount ?? 0}
         variantCount={catalog?.stats.variantCount ?? 0}
         theme={theme}
-        writerOpen={writerOpen && !guideOpen}
         guideOpen={guideOpen}
         onToggleGuide={() => setGuideOpen((v) => !v)}
-        onToggleWriter={() => {
-          if (guideOpen) {
-            setGuideOpen(false)
-            setWriterOpen(true)
-          } else {
-            setWriterOpen((v) => !v)
-          }
-        }}
         onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
         onOpenScan={() => setScanOpen(true)}
         onOpenImport={() => setImportOpen(true)}

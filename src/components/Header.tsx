@@ -4,8 +4,6 @@ import {
   Check,
   Globe,
   Moon,
-  PanelRightClose,
-  PanelRightOpen,
   ScanLine,
   Sun,
   Upload,
@@ -18,10 +16,8 @@ interface HeaderProps {
   filamentCount: number
   variantCount: number
   theme: 'light' | 'dark'
-  writerOpen: boolean
   guideOpen: boolean
   onToggleGuide: () => void
-  onToggleWriter: () => void
   onToggleTheme: () => void
   onOpenScan: () => void
   onOpenImport: () => void
@@ -33,10 +29,8 @@ export const Header: React.FC<HeaderProps> = ({
   filamentCount,
   variantCount,
   theme,
-  writerOpen,
   guideOpen,
   onToggleGuide,
-  onToggleWriter,
   onToggleTheme,
   onOpenScan,
   onOpenImport,
@@ -144,19 +138,6 @@ export const Header: React.FC<HeaderProps> = ({
           >
             <Upload size={15} />
             <span className="hide-xs">{t.header.import}</span>
-          </button>
-
-          <button
-            id="btn-toggle-writer"
-            type="button"
-            className="icon-btn"
-            onClick={onToggleWriter}
-            aria-expanded={writerOpen}
-            aria-label={writerOpen ? t.header.inspectorCollapse : t.header.inspectorExpand}
-            title={writerOpen ? t.header.inspectorCollapse : t.header.inspectorExpand}
-          >
-            {writerOpen ? <PanelRightClose size={15} /> : <PanelRightOpen size={15} />}
-            <span className="hide-sm">{t.header.inspector}</span>
           </button>
 
           <div ref={langWrapRef} className="lang-menu-wrap">

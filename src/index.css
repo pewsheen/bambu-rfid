@@ -1865,8 +1865,7 @@ a:hover {
     display: block;
   }
 
-  #btn-open-guide,
-  #btn-toggle-writer {
+  #btn-open-guide {
     padding: 0;
     width: 34px;
   }
@@ -1905,8 +1904,7 @@ a:hover {
     width: 34px;
   }
 
-  #btn-open-guide,
-  #btn-toggle-writer {
+  #btn-open-guide {
     padding: 0;
     width: 34px;
   }
@@ -1969,8 +1967,7 @@ a:hover {
   }
 
   .icon-btn.square,
-  #btn-open-guide,
-  #btn-toggle-writer {
+  #btn-open-guide {
     width: 30px;
     padding: 0;
   }
