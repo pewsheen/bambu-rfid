@@ -273,7 +273,12 @@ export const App: React.FC = () => {
   }, [themeMode])
 
   useEffect(() => {
+    const bg = resolvedTheme === 'dark' ? '#0f1214' : '#f4f5f7'
     document.documentElement.setAttribute('data-theme', resolvedTheme)
+    document.documentElement.style.backgroundColor = bg
+    document.documentElement.style.colorScheme = resolvedTheme
+    const meta = document.getElementById('meta-theme-color')
+    if (meta) meta.setAttribute('content', bg)
   }, [resolvedTheme])
 
   useEffect(() => {

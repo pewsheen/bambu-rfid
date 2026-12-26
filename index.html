@@ -8,10 +8,59 @@
       name="description"
       content="Browse verified Bambu Lab filament RFID tags and write or emulate them with Chameleon Ultra via USB Serial or Bluetooth LE."
     />
-    <meta name="theme-color" content="#111618" />
+    <meta name="color-scheme" content="light dark" />
+    <meta id="meta-theme-color" name="theme-color" content="#0f1214" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Bambu RFID" />
+    <style>
+      html,
+      body {
+        background-color: #f4f5f7;
+        color: #111618;
+      }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']),
+        html:not([data-theme='light']) body {
+          background-color: #0f1214;
+          color: #f1f4f6;
+        }
+      }
+      html[data-theme='dark'],
+      html[data-theme='dark'] body {
+        background-color: #0f1214;
+        color: #f1f4f6;
+        color-scheme: dark;
+      }
+      html[data-theme='light'],
+      html[data-theme='light'] body {
+        background-color: #f4f5f7;
+        color: #111618;
+        color-scheme: light;
+      }
+    </style>
+    <script>
+      ;(function () {
+        try {
+          var mode = localStorage.getItem('bambu-rfid.theme.v1') || 'system'
+          var isDark =
+            mode === 'dark' ||
+            (mode !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches)
+          var theme = isDark ? 'dark' : 'light'
+          var bg = isDark ? '#0f1214' : '#f4f5f7'
+          var root = document.documentElement
+          root.setAttribute('data-theme', theme)
+          root.style.backgroundColor = bg
+          root.style.colorScheme = theme
+          var accent = localStorage.getItem('bambu-rfid.accent.v1')
+          if (accent) root.setAttribute('data-accent', accent)
+          var meta = document.getElementById('meta-theme-color')
+          if (meta) meta.setAttribute('content', bg)
+        } catch (e) {}
+      })()
+    </script>
     <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
