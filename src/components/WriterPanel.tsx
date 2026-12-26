@@ -41,7 +41,7 @@ import {
 } from '../lib/bambuRfid'
 import { useI18n } from '../i18n'
 import { SpoolSwatch } from './SpoolSwatch'
-import { Spool3D } from './Spool3D'
+import { Spool3D } from './Spool3DLazy'
 import { Spool3DModal } from './Spool3DModal'
 
 interface WriterPanelProps {

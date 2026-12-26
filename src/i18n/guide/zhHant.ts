@@ -34,17 +34,17 @@ export const guideZhHant: GuideCopy = {
     },
     captionFullLabel: '完整線軸：',
     captionFullText:
-      '閉合狀態下標籤藏於線軸內部，外側淡色虛線環僅標示內部標籤對應位置；切換至「僅看紙芯」或「剖面透視」即可看到內側法蘭與紙芯。',
-    captionCutawayLabel: '剖面透視：',
+      '閉合狀態下標籤藏於線軸內部，外側淡色虛線環僅標示內部標籤對應位置；切換至「僅看紙芯」或「法蘭半透明」即可看到內側法蘭與紙芯。',
+    captionCutawayLabel: '法蘭半透明：',
     captionCutawayText: '半透明前側法蘭與耗材線圈，可直接看見貼於內側法蘭面、緊靠紙芯（半徑約 54.7 mm）的標籤。',
-    captionCoreLabel: '僅看紙芯（前側法蘭拆開示意）：',
-    captionCoreText2: '隱藏耗材並將半透明前側法蘭往外拉開，清楚顯示兩張標籤皆位於線軸內腔、貼在紙芯耳片與兩側法蘭內壁之間。',
-    captionCoreText1: '隱藏耗材並將半透明前側法蘭往外拉開，清楚顯示單張標籤位於線軸內腔、平貼於內側法蘭內壁。',
+    captionCoreLabel: '僅看紙芯：',
+    captionCoreText2: '標籤平貼於緊靠紙芯的法蘭內壁；切換至「法蘭半透明」可同時查看左右兩側內壁。',
+    captionCoreText1: '標籤平貼於緊靠紙芯的法蘭內壁。',
     viewModeLabel: '檢視模式',
     viewModeAria: '線軸檢視模式',
     modes: {
       core: '僅看紙芯',
-      cutaway: '剖面透視',
+      cutaway: '法蘭半透明',
       full: '完整線軸',
     },
     tagCountLabel: '標籤數量',
@@ -68,9 +68,9 @@ export const guideZhHant: GuideCopy = {
       '2 張標籤（左右兩側法蘭「內面」各貼 1 張；切勿在同一面貼 2 張，否則餘量計算圈數會加倍！）可讓線軸不限方向放入任意插槽。',
     legendSidesP2:
       '單張朝向：AMS / AMS 2 Pro 插槽 1、3 → 朝右側；插槽 2、4 → 朝左側。AMS Lite → 朝機身內側。',
-    legendCoreTitle: '紙芯補充包與金屬線軸',
+    legendCoreTitle: '紙芯補充包、金屬線軸與抗金屬貼法',
     legendCoreDesc:
-      '原廠可重複使用塑膠線軸本身沒有晶片；原廠標籤（約 18–19 mm 銀色螺旋線圈）貼在紙芯補充包兩側的牛皮紙耳片上，組裝後平貼於線軸內側法蘭壁。若使用金屬或導電碳纖維線軸，渦電流會使 13.56 MHz 失諧，請改用含鐵氧體的防金屬標籤或非金屬列印墊片／支架。',
+      '一般塑膠與紙板線軸「不需」抗干擾／鐵氧體標籤。原廠塑膠空盤無晶片，原廠標籤（18–19 mm 銀色線圈）貼於紙芯補充包內側。僅金屬或導電線軸才需使用「抗金屬（含鐵氧體）標籤」：黑色鐵氧體背膠面朝向金屬（貼在金屬上），白色天線面永遠朝向線軸外側的 AMS 讀卡器，切勿貼反否則會屏蔽訊號。',
   },
   tools: {
     title: '工具與配件清單',

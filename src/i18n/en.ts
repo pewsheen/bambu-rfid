@@ -225,6 +225,7 @@ export const en = {
     browsePrompt: 'or click to browse from your Mac, PC, or iPhone Files',
   },
   spool3d: {
+    loading: 'Loading 3D preview…',
     webglUnavailable: 'WebGL unavailable — showing 2D swatch',
     canvasAria: (label: string) => `Interactive 3D spool preview for ${label}`,
     pauseSpin: 'Pause spin',

@@ -27,7 +27,7 @@ import { guideEn, type GuideCopy } from '../i18n/guide/en'
 import { guideZhHant } from '../i18n/guide/zhHant'
 import { guideZhHans } from '../i18n/guide/zhHans'
 import { guideJa } from '../i18n/guide/ja'
-import { Spool3D, type SpoolGuideConfig } from './Spool3D'
+import { Spool3D, type SpoolGuideConfig } from './Spool3DLazy'
 
 const GUIDE_COPY: Record<Locale, GuideCopy> = {
   en: guideEn,
@@ -376,7 +376,7 @@ export const GuideView: React.FC<GuideViewProps> = ({
               <div className="guide-spool-stage">
                 {show3D ? (
                   <Spool3D
-                    colors={['#00AE42']}
+                    colors={['#F2F3F0']}
                     subtype="PLA Basic"
                     materialLabel="PLA Basic"
                     weightGrams={1000}

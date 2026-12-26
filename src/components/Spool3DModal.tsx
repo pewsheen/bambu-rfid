@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react'
 import { X } from 'lucide-react'
-import { Spool3D } from './Spool3D'
+import { Spool3D } from './Spool3DLazy'
 
 import { useI18n } from '../i18n'
 

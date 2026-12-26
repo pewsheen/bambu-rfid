@@ -32,20 +32,20 @@ export const guideEn = {
     },
     captionFullLabel: 'Full Spool:',
     captionFullText:
-      'Closed shell — tags are hidden inside the spool; the faint dashed outer ring only marks where the inner tag sits behind the plastic wall. Switch to Core Exposed or Cutaway to look inside.',
-    captionCutawayLabel: 'Cutaway:',
+      'Closed shell — tags are hidden inside the spool; the faint dashed outer ring only marks where the inner tag sits behind the plastic wall. Switch to Core Exposed or Translucent Flange to look inside.',
+    captionCutawayLabel: 'Translucent Flange:',
     captionCutawayText:
-      'Translucent front flange & filament reveal the tag mounted inside on the inner flange face, hugging the cardboard core at ~54.7 mm radius.',
-    captionCoreLabel: 'Core Exposed (Front Flange Opened):',
+      'Translucent front flange & filament reveal the tags mounted inside on the inner flange walls around the cardboard core at ~54.7 mm radius.',
+    captionCoreLabel: 'Core Exposed:',
     captionCoreText2:
-      'Filament hidden and translucent front flange pulled outward so you can clearly see both tags sitting INSIDE the spool cavity on the cardboard core tabs against each inner flange wall.',
+      'Shows the inner flange wall directly next to the cardboard core. Switch to Translucent Flange to inspect both opposite inner walls together.',
     captionCoreText1:
-      'Filament hidden and translucent front flange pulled outward so you can clearly see the single tag sitting INSIDE the spool cavity against the inner flange wall.',
+      'Shows the inner flange wall directly next to the cardboard core.',
     viewModeLabel: 'View Mode',
     viewModeAria: 'Spool view mode',
     modes: {
       core: 'Core Exposed',
-      cutaway: 'Cutaway',
+      cutaway: 'Translucent Flange',
       full: 'Full Spool',
     },
     tagCountLabel: 'Tag Count',
@@ -69,9 +69,9 @@ export const guideEn = {
       '2 tags (1 on each opposite inner flange face — never 2 on the same side, which doubles rotation count!) makes the spool slot-agnostic.',
     legendSidesP2:
       '1 tag orientation: AMS / AMS 2 Pro Slots 1 & 3 → Right side, Slots 2 & 4 → Left side. AMS Lite → Inward toward housing.',
-    legendCoreTitle: 'Refill Cores & Metal Spools',
+    legendCoreTitle: 'Refill Cores, Metal Spools & Anti-Metal Orientation',
     legendCoreDesc:
-      'Reusable plastic spools contain no RFID chip; factory tags (~18–19 mm silver spirals) sit on kraft cardboard tabs attached to the inner refill core, pressed flat against each inner flange wall. On metal or conductive carbon-fiber spools, eddy currents detune 13.56 MHz — use ferrite-backed anti-metal tags or a non-metallic printed spacer/holder.',
+      'Standard plastic or cardboard spools do NOT need anti-metal/ferrite tags. Factory tags (~18–19 mm silver spirals) sit on the cardboard refill core tucked against each inner flange wall. Only metal or conductive spools need ferrite anti-metal tags: mount the dark ferrite adhesive backing against the metal and keep the RFID coil face pointing outward toward the AMS reader — never put ferrite between the tag and the reader.',
   },
   tools: {
     title: 'Tools & Accessories Checklist',

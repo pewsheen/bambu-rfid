@@ -231,6 +231,7 @@ export const ja: Messages = {
     browsePrompt: 'またはクリックして Mac / PC / iPhone のファイルから選択',
   },
   spool3d: {
+    loading: '3D プレビューを読み込み中…',
     webglUnavailable: 'WebGL が利用できません — 2D スウォッチを表示中',
     canvasAria: (label: string) => `${label} のインタラクティブ 3D スプールプレビュー`,
     pauseSpin: '回転を一時停止',

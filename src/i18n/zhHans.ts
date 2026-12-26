@@ -231,6 +231,7 @@ export const zhHans: Messages = {
     browsePrompt: '或点击从 Mac、PC 或 iPhone“文件”选取',
   },
   spool3d: {
+    loading: '正在加载 3D 模型…',
     webglUnavailable: '无法使用 WebGL — 改以 2D 色卡显示',
     canvasAria: (label: string) => `${label} 的交互式 3D 线盘预览`,
     pauseSpin: '暂停旋转',

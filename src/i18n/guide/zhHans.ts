@@ -34,17 +34,17 @@ export const guideZhHans: GuideCopy = {
     },
     captionFullLabel: '完整线盘：',
     captionFullText:
-      '闭合状态下标签藏于线盘内部，外侧淡色虚线环仅标示内部标签对应位置；切换到“仅看纸芯”或“剖面透视”即可看到内侧挡板与纸芯。',
-    captionCutawayLabel: '剖面透视：',
+      '闭合状态下标签藏于线盘内部，外侧淡色虚线环仅标示内部标签对应位置；切换到“仅看纸芯”或“挡板半透明”即可看到内侧挡板与纸芯。',
+    captionCutawayLabel: '挡板半透明：',
     captionCutawayText: '半透明前侧挡板与耗材线圈，可直接看见贴于内侧挡板面、紧靠纸芯（半径约 54.7 mm）的标签。',
-    captionCoreLabel: '仅看纸芯（前侧挡板拆开示意）：',
-    captionCoreText2: '隐藏耗材并将半透明前侧挡板向外拉开，清楚显示两张标签均位于线盘内腔、贴在纸芯耳片与两侧挡板内壁之间。',
-    captionCoreText1: '隐藏耗材并将半透明前侧挡板向外拉开，清楚显示单张标签位于线盘内腔、平贴于内侧挡板内壁。',
+    captionCoreLabel: '仅看纸芯：',
+    captionCoreText2: '标签平贴于紧靠纸芯的挡板内壁；切换到“挡板半透明”可同时查看左右两侧内壁。',
+    captionCoreText1: '标签平贴于紧靠纸芯的挡板内壁。',
     viewModeLabel: '视图模式',
     viewModeAria: '线盘视图模式',
     modes: {
       core: '仅看纸芯',
-      cutaway: '剖面透视',
+      cutaway: '挡板半透明',
       full: '完整线盘',
     },
     tagCountLabel: '标签数量',
@@ -68,9 +68,9 @@ export const guideZhHans: GuideCopy = {
       '2 张标签（左右两侧挡板「内面」各贴 1 张；切勿在同一面贴 2 张，否则余量估算圈数会加倍！）可让线盘不限方向放入任意槽位。',
     legendSidesP2:
       '单张朝向：AMS / AMS 2 Pro 槽位 1、3 → 朝右侧；槽位 2、4 → 朝左侧。AMS Lite → 朝机身内侧。',
-    legendCoreTitle: '纸芯补充包与金属线盘',
+    legendCoreTitle: '纸芯补充包、金属线盘与抗金属贴法',
     legendCoreDesc:
-      '原厂可重复使用塑料线盘本身没有芯片；原厂标签（约 18–19 mm 银色螺旋线圈）贴在纸芯补充包两侧的牛皮纸耳片上，组装后平贴于线盘内侧挡板壁。若使用金属或导电碳纤维线盘，涡电流会使 13.56 MHz 失谐，请改用带铁氧体的抗金属标签或非金属打印垫片／支架。',
+      '普通塑料与纸板线盘「不需要」抗干扰／铁氧体标签。原厂塑料空盘无芯片，原厂标签（18–19 mm 银色线圈）贴在纸芯补充包内侧。仅金属或导电线盘才需使用「抗金属（带铁氧体）标签」：黑色铁氧体背胶面朝向金属（贴在金属上），白色天线面永远朝向线盘外侧的 AMS 读卡器，切勿贴反否则会屏蔽信号。',
   },
   tools: {
     title: '工具与配件清单',
