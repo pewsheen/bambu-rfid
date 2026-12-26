@@ -1739,7 +1739,7 @@ a:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: calc(18px + env(safe-area-inset-top, 0px)) calc(18px + env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) calc(18px + env(safe-area-inset-left, 0px));
 }
 
 .modal-card {
@@ -2262,7 +2262,7 @@ a:hover {
 @media (max-width: 560px) {
   .header-inner {
     min-height: 54px;
-    padding: 6px 10px;
+    padding: 6px calc(14px + env(safe-area-inset-right, 0px)) 6px calc(14px + env(safe-area-inset-left, 0px));
     gap: 6px;
   }
 
