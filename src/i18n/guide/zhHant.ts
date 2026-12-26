@@ -22,23 +22,24 @@ export const guideZhHant: GuideCopy = {
   placement: {
     title: '互動式 3D 標籤貼附位置檢視器',
     desc:
-      '自由旋轉真實比例的 Bambu Lab 可重複使用線軸（外徑 200 mm × 寬 67 mm × 內孔 55 mm），查看 HF RFID 標籤如何平貼於紙芯周圍的內側法蘭表面。',
+      'RFID 標籤應貼在線軸法蘭的「內側」（線軸內部、面向耗材與紙芯的那一面，而非外側）。自由旋轉真實比例的 Bambu Lab 可重複使用線軸（外徑 200 mm × 寬 67 mm × 內孔 55 mm），查看標籤如何夾貼在內側法蘭壁與紙芯之間。',
+    innerBadge: '貼於內側',
     cameraAria: '預設攝影機視角',
     cameraLabel: '視角',
     presets: {
       hero: '主視角',
-      innerTag: '標籤特寫',
+      innerTag: '內側特寫',
       side: '側面剖視',
       rimWarning: '外緣禁貼',
     },
     captionFullLabel: '完整線軸：',
     captionFullText:
-      '閉合狀態下於外側顯示淡淡指示環標出內部標籤位置；切換至「僅看紙芯」或「剖面透視」可清楚檢視紙芯與內側法蘭。',
+      '閉合狀態下標籤藏於線軸內部，外側淡色虛線環僅標示內部標籤對應位置；切換至「僅看紙芯」或「剖面透視」即可看到內側法蘭與紙芯。',
     captionCutawayLabel: '剖面透視：',
-    captionCutawayText: '半透明前側法蘭與耗材線圈，可直接看見緊貼紙芯、位於半徑約 54.7 mm 的標籤。',
-    captionCoreLabel: '僅看紙芯：',
-    captionCoreText2: '隱藏耗材線圈並淡化前側法蘭，方便同時檢視左右兩側相反面的內側法蘭標籤位置。',
-    captionCoreText1: '隱藏耗材線圈並淡化前側法蘭，方便清楚檢視單側（+Z 側）內側法蘭標籤位置。',
+    captionCutawayText: '半透明前側法蘭與耗材線圈，可直接看見貼於內側法蘭面、緊靠紙芯（半徑約 54.7 mm）的標籤。',
+    captionCoreLabel: '僅看紙芯（前側法蘭拆開示意）：',
+    captionCoreText2: '隱藏耗材並將半透明前側法蘭往外拉開，清楚顯示兩張標籤皆位於線軸內腔、貼在紙芯耳片與兩側法蘭內壁之間。',
+    captionCoreText1: '隱藏耗材並將半透明前側法蘭往外拉開，清楚顯示單張標籤位於線軸內腔、平貼於內側法蘭內壁。',
     viewModeLabel: '檢視模式',
     viewModeAria: '線軸檢視模式',
     modes: {
@@ -48,28 +49,28 @@ export const guideZhHant: GuideCopy = {
     },
     tagCountLabel: '標籤數量',
     tagCountAria: 'RFID 標籤數量',
-    tags2: '2 張標籤（雙面）',
-    tags1: '1 張標籤（單面）',
+    tags2: '2 張標籤（左右內側）',
+    tags1: '1 張標籤（單邊內側）',
     tagDiaLabel: '標籤直徑',
     tagDiaAria: 'RFID 標籤直徑',
     dia18: '18 mm（原廠）',
     dia25: '25 mm（推薦）',
     dia30: '30 mm',
     showZones: '顯示建議區域與禁貼區域',
-    legendGreenTitle: '綠色建議區域（半徑約 52–60 mm）',
+    legendGreenTitle: '綠色建議區域 — 貼於法蘭內側（半徑約 52–60 mm）',
     legendGreenDesc:
-      '自 55 mm 中心孔邊緣向外約 25–32 mm。原廠標籤中心實測約位於半徑 54.7 mm（距孔緣約 27.2 mm；OpenTag3D v2.004 為 60 mm）。標籤與外側法蘭表面之間的總厚度請維持 ≤ 4 mm。',
+      '請貼在面向耗材的「內側法蘭表面」（非外側），自 55 mm 中心孔邊緣向外約 25–32 mm。原廠標籤中心實測約位於半徑 54.7 mm（距孔緣約 27.2 mm；OpenTag3D v2.004 為 60 mm）。AMS 會穿透約 3.5 mm 的塑膠法蘭讀卡，請讓標籤距外側法蘭表面總厚度維持 ≤ 4 mm（僅副廠線軸內凹超過 4 mm 時才改貼外側）。',
     legendRedTitle: '紅色外緣 — 請勿貼於此處',
     legendRedDesc:
       'AMS / AMS 2 Pro 滾輪直接驅動線軸外緣，會壓損或刮脫貼紙並產生碎屑。讀卡線圈位於輪轂附近，無法讀取外徑 100 mm 邊緣的標籤。',
     legendSidesTitle: '單張 vs 雙張與插槽朝向',
     legendSidesP1:
-      '2 張標籤（左右相反面各貼 1 張；切勿在同一面貼 2 張，否則餘量計算圈數會加倍！）可讓線軸不限方向放入任意插槽。',
+      '2 張標籤（左右兩側法蘭「內面」各貼 1 張；切勿在同一面貼 2 張，否則餘量計算圈數會加倍！）可讓線軸不限方向放入任意插槽。',
     legendSidesP2:
       '單張朝向：AMS / AMS 2 Pro 插槽 1、3 → 朝右側；插槽 2、4 → 朝左側。AMS Lite → 朝機身內側。',
     legendCoreTitle: '紙芯補充包與金屬線軸',
     legendCoreDesc:
-      '原廠可重複使用塑膠線軸本身沒有晶片；原廠標籤（約 18–19 mm 銀色螺旋線圈）貼在紙芯補充包上。若使用金屬或導電碳纖維線軸，渦電流會使 13.56 MHz 失諧，請改用含鐵氧體的防金屬標籤或非金屬列印墊片／支架。',
+      '原廠可重複使用塑膠線軸本身沒有晶片；原廠標籤（約 18–19 mm 銀色螺旋線圈）貼在紙芯補充包兩側的牛皮紙耳片上，組裝後平貼於線軸內側法蘭壁。若使用金屬或導電碳纖維線軸，渦電流會使 13.56 MHz 失諧，請改用含鐵氧體的防金屬標籤或非金屬列印墊片／支架。',
   },
   tools: {
     title: '工具與配件清單',

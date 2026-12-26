@@ -22,23 +22,24 @@ export const guideZhHans: GuideCopy = {
   placement: {
     title: '交互式 3D 标签粘贴位置查看器',
     desc:
-      '自由旋转真实比例的 Bambu Lab 可重复使用线盘（外径 200 mm × 宽 67 mm × 内孔 55 mm），查看 HF RFID 标签如何平贴在纸芯周围的内侧挡板表面。',
+      'RFID 标签应贴在线盘挡板的「内侧」（线盘内部、面向耗材与纸芯的那一面，而非外侧）。自由旋转真实比例的 Bambu Lab 可重复使用线盘（外径 200 mm × 宽 67 mm × 内孔 55 mm），查看标签如何夹贴在内侧挡板壁与纸芯之间。',
+    innerBadge: '贴在内侧',
     cameraAria: '预设相机视角',
     cameraLabel: '视角',
     presets: {
       hero: '主视角',
-      innerTag: '标签特写',
+      innerTag: '内侧特写',
       side: '侧面剖视',
       rimWarning: '外缘禁贴',
     },
     captionFullLabel: '完整线盘：',
     captionFullText:
-      '闭合状态下于外侧显示淡淡指示环标出内部标签位置；切换到“仅看纸芯”或“剖面透视”可清楚查看纸芯与内侧挡板。',
+      '闭合状态下标签藏于线盘内部，外侧淡色虚线环仅标示内部标签对应位置；切换到“仅看纸芯”或“剖面透视”即可看到内侧挡板与纸芯。',
     captionCutawayLabel: '剖面透视：',
-    captionCutawayText: '半透明前侧挡板与耗材线圈，可直接看见紧贴纸芯、位于半径约 54.7 mm 的标签。',
-    captionCoreLabel: '仅看纸芯：',
-    captionCoreText2: '隐藏耗材线圈并淡化前侧挡板，方便同时查看左右两侧相反面的内侧挡板标签位置。',
-    captionCoreText1: '隐藏耗材线圈并淡化前侧挡板，方便清楚查看单侧（+Z 侧）内侧挡板标签位置。',
+    captionCutawayText: '半透明前侧挡板与耗材线圈，可直接看见贴于内侧挡板面、紧靠纸芯（半径约 54.7 mm）的标签。',
+    captionCoreLabel: '仅看纸芯（前侧挡板拆开示意）：',
+    captionCoreText2: '隐藏耗材并将半透明前侧挡板向外拉开，清楚显示两张标签均位于线盘内腔、贴在纸芯耳片与两侧挡板内壁之间。',
+    captionCoreText1: '隐藏耗材并将半透明前侧挡板向外拉开，清楚显示单张标签位于线盘内腔、平贴于内侧挡板内壁。',
     viewModeLabel: '视图模式',
     viewModeAria: '线盘视图模式',
     modes: {
@@ -48,28 +49,28 @@ export const guideZhHans: GuideCopy = {
     },
     tagCountLabel: '标签数量',
     tagCountAria: 'RFID 标签数量',
-    tags2: '2 张标签（双面）',
-    tags1: '1 张标签（单面）',
+    tags2: '2 张标签（左右内侧）',
+    tags1: '1 张标签（单边内侧）',
     tagDiaLabel: '标签直径',
     tagDiaAria: 'RFID 标签直径',
     dia18: '18 mm（原厂）',
     dia25: '25 mm（推荐）',
     dia30: '30 mm',
     showZones: '显示推荐区域与禁贴区域',
-    legendGreenTitle: '绿色推荐区域（半径约 52–60 mm）',
+    legendGreenTitle: '绿色推荐区域 — 贴于挡板内侧（半径约 52–60 mm）',
     legendGreenDesc:
-      '距 55 mm 中心孔边缘向外约 25–32 mm。原厂标签中心实测约位于半径 54.7 mm（距孔缘约 27.2 mm；OpenTag3D v2.004 为 60 mm）。标签与外侧挡板表面之间的总厚度请保持 ≤ 4 mm。',
+      '请贴在面向耗材的「内侧挡板表面」（非外侧），距 55 mm 中心孔边缘向外约 25–32 mm。原厂标签中心实测约位于半径 54.7 mm（距孔缘约 27.2 mm；OpenTag3D v2.004 为 60 mm）。AMS 会穿透约 3.5 mm 的塑料挡板读卡，请让标签距外侧挡板表面总厚度保持 ≤ 4 mm（仅副厂线盘内凹超过 4 mm 时才改贴外侧）。',
     legendRedTitle: '红色外缘 — 请勿贴在此处',
     legendRedDesc:
       'AMS / AMS 2 Pro 滚轮直接驱动线盘外缘，会压损或刮脱贴纸并产生碎屑。读卡线圈位于轮毂附近，无法读取外径 100 mm 边缘的标签。',
     legendSidesTitle: '单张 vs 双张与槽位朝向',
     legendSidesP1:
-      '2 张标签（左右相反面各贴 1 张；切勿在同一面贴 2 张，否则余量估算圈数会加倍！）可让线盘不限方向放入任意槽位。',
+      '2 张标签（左右两侧挡板「内面」各贴 1 张；切勿在同一面贴 2 张，否则余量估算圈数会加倍！）可让线盘不限方向放入任意槽位。',
     legendSidesP2:
       '单张朝向：AMS / AMS 2 Pro 槽位 1、3 → 朝右侧；槽位 2、4 → 朝左侧。AMS Lite → 朝机身内侧。',
     legendCoreTitle: '纸芯补充包与金属线盘',
     legendCoreDesc:
-      '原厂可重复使用塑料线盘本身没有芯片；原厂标签（约 18–19 mm 银色螺旋线圈）贴在纸芯补充包上。若使用金属或导电碳纤维线盘，涡电流会使 13.56 MHz 失谐，请改用带铁氧体的抗金属标签或非金属打印垫片／支架。',
+      '原厂可重复使用塑料线盘本身没有芯片；原厂标签（约 18–19 mm 银色螺旋线圈）贴在纸芯补充包两侧的牛皮纸耳片上，组装后平贴于线盘内侧挡板壁。若使用金属或导电碳纤维线盘，涡电流会使 13.56 MHz 失谐，请改用带铁氧体的抗金属标签或非金属打印垫片／支架。',
   },
   tools: {
     title: '工具与配件清单',

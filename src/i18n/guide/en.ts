@@ -20,24 +20,27 @@ export const guideEn = {
   placement: {
     title: 'Interactive 3D Tag Placement Explorer',
     desc:
-      'Spin the real-scale Bambu Lab reusable spool (200 mm OD × 67 mm W × 55 mm bore) to inspect where HF RFID inlays sit flat against the inner flange faces around the cardboard refill core.',
+      'Attach RFID tags on the INNER face of the spool flange (inside the spool, facing the filament / cardboard core — NOT on the outside). Spin the real-scale Bambu Lab reusable spool (200 mm OD × 67 mm W × 55 mm bore) to see how tags sit tucked inside against the inner wall.',
+    innerBadge: 'INNER FACE',
     cameraAria: 'Camera focus presets',
     cameraLabel: 'Camera',
     presets: {
       hero: 'Hero',
-      innerTag: 'Tag Spot',
+      innerTag: 'Inner Tag',
       side: 'Side Profile',
       rimWarning: 'Rim Warning',
     },
     captionFullLabel: 'Full Spool:',
     captionFullText:
-      'Closed shell with subtle outer indicator ring showing where the hidden tag sits inside. Switch to Core Exposed or Cutaway to inspect the cardboard core & inner flange face.',
+      'Closed shell — tags are hidden inside the spool; the faint dashed outer ring only marks where the inner tag sits behind the plastic wall. Switch to Core Exposed or Cutaway to look inside.',
     captionCutawayLabel: 'Cutaway:',
     captionCutawayText:
-      'Ghosted front flange & translucent filament reveal the tag hugging the cardboard core at ~54.7 mm radius.',
-    captionCoreLabel: 'Core Exposed:',
-    captionCoreText2: 'Filament hidden and front flange ghosted so you can clearly inspect both opposite inner flange faces.',
-    captionCoreText1: 'Filament hidden and front flange ghosted so you can clearly inspect the single inner flange face (+Z side).',
+      'Translucent front flange & filament reveal the tag mounted inside on the inner flange face, hugging the cardboard core at ~54.7 mm radius.',
+    captionCoreLabel: 'Core Exposed (Front Flange Opened):',
+    captionCoreText2:
+      'Filament hidden and translucent front flange pulled outward so you can clearly see both tags sitting INSIDE the spool cavity on the cardboard core tabs against each inner flange wall.',
+    captionCoreText1:
+      'Filament hidden and translucent front flange pulled outward so you can clearly see the single tag sitting INSIDE the spool cavity against the inner flange wall.',
     viewModeLabel: 'View Mode',
     viewModeAria: 'Spool view mode',
     modes: {
@@ -47,28 +50,28 @@ export const guideEn = {
     },
     tagCountLabel: 'Tag Count',
     tagCountAria: 'Number of RFID tags',
-    tags2: '2 Tags (Both Sides)',
-    tags1: '1 Tag (Single Side)',
+    tags2: '2 Tags (Both Inner Sides)',
+    tags1: '1 Tag (Single Inner Side)',
     tagDiaLabel: 'Tag Diameter',
     tagDiaAria: 'RFID tag diameter',
     dia18: '18 mm (Factory)',
     dia25: '25 mm (Recommended)',
     dia30: '30 mm',
     showZones: 'Show target & no-go zones',
-    legendGreenTitle: 'Green Target Band (~52–60 mm radius)',
+    legendGreenTitle: 'Green Target Band — Inner Flange Face (~52–60 mm radius)',
     legendGreenDesc:
-      '~25–32 mm outward from the 55 mm bore edge. Genuine factory center is measured at ~54.7 mm (~27.2 mm from bore edge; OpenTag3D v2.004 uses 60 mm). Keep total plastic/cardboard between tag and outer face ≤ 4 mm.',
+      'Stick on the INNER face facing the filament (not the outer face), ~25–32 mm outward from the 55 mm bore edge. Genuine factory center is ~54.7 mm (~27.2 mm from bore edge; OpenTag3D v2.004 uses 60 mm). AMS reads through the ~3.5 mm flange wall; keep total thickness to outer face ≤ 4 mm (only stick on the outer face if a third-party hub is deeply recessed > 4 mm).',
     legendRedTitle: 'Red Outer Rim — Do NOT Attach Here',
     legendRedDesc:
       'AMS / AMS 2 Pro rollers drive the spool by its outer rim, crushing or peeling stickers and shedding debris. Reader coils sit near the hub — out of range of the 100 mm rim.',
     legendSidesTitle: '1 Tag vs 2 Tags & Slot Orientation',
     legendSidesP1:
-      '2 tags (1 per opposite flange face — never 2 on the same side, which doubles rotation count!) makes the spool slot-agnostic.',
+      '2 tags (1 on each opposite inner flange face — never 2 on the same side, which doubles rotation count!) makes the spool slot-agnostic.',
     legendSidesP2:
       '1 tag orientation: AMS / AMS 2 Pro Slots 1 & 3 → Right side, Slots 2 & 4 → Left side. AMS Lite → Inward toward housing.',
     legendCoreTitle: 'Refill Cores & Metal Spools',
     legendCoreDesc:
-      'Reusable plastic spools contain no RFID chip; factory tags (~18–19 mm silver spirals) are glued to the cardboard refill core. On metal or conductive carbon-fiber spools, eddy currents detune 13.56 MHz — use ferrite-backed anti-metal tags or a non-metallic printed spacer/holder.',
+      'Reusable plastic spools contain no RFID chip; factory tags (~18–19 mm silver spirals) sit on kraft cardboard tabs attached to the inner refill core, pressed flat against each inner flange wall. On metal or conductive carbon-fiber spools, eddy currents detune 13.56 MHz — use ferrite-backed anti-metal tags or a non-metallic printed spacer/holder.',
   },
   tools: {
     title: 'Tools & Accessories Checklist',

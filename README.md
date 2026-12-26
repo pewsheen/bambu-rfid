@@ -1,8 +1,12 @@
 # Bambu RFID Studio
 
-Bambu RFID Studio turns [`queengooborg/Bambu-Lab-RFID-Library`](https://github.com/queengooborg/Bambu-Lab-RFID-Library) into a validated, offline Bambu Lab filament RFID catalog (`281` unique filaments, `397` variants, `1,365` verified UIDs) with **real-time interactive 3D filament spools** (unrestricted 360°/720°+ free-orbit rotation), **iPhone Duo** foldable support, and **Chameleon Ultra** reader/writer/emulator control.
+**Live PWA:** [bambu.pews.dev](https://bambu.pews.dev)
 
-It ships as a web app (`src/`) with **Three.js / WebGL 3D spools**, **iPhone Duo** responsive split/stack viewports (`466×678` folded, `890×626` unfolded), USB Serial & Web Bluetooth (Mac/PC Chrome/Edge, Android Chrome, iOS Bluefy), and an App Store **Chameleon Ultra GUI** export workflow for iOS Safari.
+![Bambu RFID Studio Preview](docs/preview.png)
+
+Bambu RFID Studio turns [`queengooborg/Bambu-Lab-RFID-Library`](https://github.com/queengooborg/Bambu-Lab-RFID-Library) into a validated, offline-capable Bambu Lab filament RFID catalog (`281` unique filaments, `397` variants, `1,365` verified UIDs) with **Chameleon Ultra** reader/writer/emulator control.
+
+It runs directly in the browser as an installable PWA at **[bambu.pews.dev](https://bambu.pews.dev)** (`src/`) with USB Serial & Web Bluetooth (Mac/PC Chrome/Edge, Android Chrome, iOS Bluefy) and an App Store **Chameleon Ultra GUI** export workflow for iOS Safari.
 
 ---
 
@@ -11,31 +15,13 @@ It ships as a web app (`src/`) with **Three.js / WebGL 3D spools**, **iPhone Duo
 Two iOS workflows are supported:
 
 - **Safari + Chameleon Ultra GUI:** Export `.json` cards from Safari and write or emulate them in the App Store **Chameleon Ultra GUI** app.
-- **Bluefy browser:** Open the app in **Bluefy** for direct in-browser BLE writing and sealing on iOS.
+- **Bluefy browser:** Open [bambu.pews.dev](https://bambu.pews.dev) in **Bluefy** for direct in-browser BLE writing and sealing on iOS.
 
 ### Safari + Chameleon Ultra GUI
 
-1. Open Bambu RFID Studio in **iOS Safari** (optionally **Share → Add to Home Screen**).
+1. Open [bambu.pews.dev](https://bambu.pews.dev) in **iOS Safari** (optionally **Share → Add to Home Screen**).
 2. Select any filament and tap **Save for Chameleon GUI (.json)** → **Save to Files**. The exported `.json` uses Chameleon Ultra GUI's native `CardSave` format with the filament name, swatch color, UID, SAK, and ATQA already filled in.
 3. Open **[Chameleon Ultra GUI](https://apps.apple.com/app/chameleon-ultra-gui/id6462919364)** (free on the App Store) → **Saved Cards** → **`+`** → pick the `.json` file, then **Write to Tag** (use **FUID** for Bambu AMS) or load it into an **Emulator Slot**.
-
----
-
-## iPhone Duo Support
-
-- **Folded Outer Display (`466×678`):** Single-column compact layout with safe-area-aware header controls and bottom-sheet inspector.
-- **Unfolded Inner Display (`890×626` / `951×669`):** Dual-pane split with independent scrolling, a draggable resize handle, and a collapsible inspector (collapsed by default to maximize search results) that stays clear of the fold crease.
-
----
-
-## Real-Time 3D Filament Spool
-
-The **WebGL (Three.js)** viewer in `src/components/Spool3D.tsx` procedurally renders a Bambu-style reusable spool:
-- **Light-gray molded PC/ABS perforated reusable spool** with micro-grain texture, a dense 3D rounded-square hole grid (true hole-wall depth and raised orthogonal inner waffle ribs), and a chamfered outer rim with cut-through anchor holes (2 at 12 o'clock, 2 at 6 o'clock).
-- **Kraft cardboard inner core tube** with helical spiral seams and matte paper grain.
-- **3D single-start helical 1.75 mm filament threads** with a tucked tail routed through the top-right anchor hole and finish shaders matched to the filament subtype (`Silk` glossy metallic, `Matte`/`ABS`/`ASA`/`TPU` velvety matte, `-CF`/`-GF` speckled fiber, `Sparkle`/`Galaxy` metallic flecks, `Translucent`/`Clear` transparency, and smooth **dual-color gradient** wraps).
-- **Interactive RFID placement guide mode** (via the in-app **Guide** button) featuring `Core Exposed`, `Cutaway`, and `Full Spool` views, 1 vs 2 tag toggles, 18 / 25 / 30 mm tag sizes, target & no-go zone rings, and camera focus presets.
-- **Unrestricted free-orbit quaternion trackball** — drag continuously past 360° / 720°+ in any direction (including end-over-end past the poles with zero gimbal lock), pinch/scroll to zoom, and double-tap/double-click to reset.
 
 ---
 
@@ -125,9 +111,9 @@ node scripts/build-library.mjs /path/to/Bambu-Lab-RFID-Library
 
 Open the in-app **Guide** button to inspect tag placement on the interactive 3D spool viewer (`Core Exposed`, `Cutaway`, and `Full Spool` views).
 
-- **Factory location:** Genuine reusable plastic spools contain **no RFID chip** — both factory tags are glued to the **cardboard refill core**, sitting flat against the left and right inner flange faces.
+- **Factory location (inner face):** Genuine reusable plastic spools contain **no RFID chip** — both factory tags sit on kraft cardboard tabs attached to the **cardboard refill core**, tucked **inside** the spool flat against the left and right **inner flange faces** (not on the outside).
 - **Bambu reusable spool dimensions:** **`200 mm OD × 67 mm W × 55 mm ID`** *(community-measured inner cavity `~60 mm`, flange thickness `~3.5 mm`/side, cardboard refill core `~82 mm ID / ~87–89 mm OD`)*.
-- **Target spot:** Stick your tag **flat on the inner flange face hugging the cardboard core**, centered at **`~52–60 mm` radius** (`~54.7 mm` measured on a real Bambu spool, or **`~27.2 mm` outward from the 55 mm bore edge**). Keep total plastic/cardboard between the tag and the outer flange face **`≤ 4 mm`**.
+- **Target spot:** Stick your tag **flat on the inner flange face (facing the filament / cardboard core, not the outer face)**, centered at **`~52–60 mm` radius** (`~54.7 mm` measured on a real Bambu spool, or **`~27.2 mm` outward from the 55 mm bore edge**). AMS reads through the ~3.5 mm plastic flange; keep total plastic/cardboard between the tag and the outer flange face **`≤ 4 mm`** (only mount on the outer face if a third-party hub is deeply recessed `> 4 mm`).
 - **1 vs 2 tags:**
   - **2 tags (slot-agnostic):** One tag on each **opposite** flange face — **never** place two tags on the same face (it doubles rotation counting for remaining-filament estimation).
   - **1 tag (orientation matters):** **AMS / AMS 2 Pro Slots 1 & 3 → Right side, Slots 2 & 4 → Left side** · **AMS Lite → Inward toward housing**.

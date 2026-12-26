@@ -282,9 +282,10 @@ export const GuideView: React.FC<GuideViewProps> = ({
       tagDiameterMm,
       viewMode,
       showZones,
+      innerLabel: g.placement.innerBadge,
       focusPreset,
     }),
-    [tagCount, tagDiameterMm, viewMode, showZones, focusPreset],
+    [tagCount, tagDiameterMm, viewMode, showZones, g.placement.innerBadge, focusPreset],
   )
 
   const handleFocusPreset = (target: FocusTarget) => {

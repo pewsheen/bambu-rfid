@@ -19,6 +19,8 @@ export interface SpoolGuideConfig {
   viewMode?: SpoolGuideViewMode
   /** Highlight optimal radial target ring (~52-60 mm) and red "don't stick" rim zone */
   showZones?: boolean
+  /** Short localized badge label highlighting inner flange attachment (e.g. "INNER FACE") */
+  innerLabel?: string
   /** Optional camera focus preset trigger — when nonce increments, smoothly lerp spool quaternion & zoomZ */
   focusPreset?: {
     target: SpoolGuideFocusTarget
@@ -1008,9 +1010,9 @@ function createRimWrapDashTexture(): THREE.CanvasTexture {
 /**
  * Generates a compact crisp pill badge for the radial bore-to-tag caliper bar.
  */
-function createDimensionBadgeTexture(label: string): THREE.CanvasTexture {
-  const w = 256
-  const h = 68
+function createDimensionBadgeTexture(label: string, variant: 'emerald' | 'inner' = 'emerald'): THREE.CanvasTexture {
+  const w = 280
+  const h = 72
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
@@ -1018,9 +1020,9 @@ function createDimensionBadgeTexture(label: string): THREE.CanvasTexture {
   ctx.clearRect(0, 0, w, h)
 
   const pad = 6
-  const r = 20
-  ctx.fillStyle = 'rgba(6, 78, 59, 0.94)'
-  ctx.strokeStyle = '#34d399'
+  const r = 22
+  ctx.fillStyle = variant === 'inner' ? 'rgba(6, 95, 70, 0.96)' : 'rgba(6, 78, 59, 0.94)'
+  ctx.strokeStyle = variant === 'inner' ? '#6ee7b7' : '#34d399'
   ctx.lineWidth = 4
   ctx.beginPath()
   ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, r)
@@ -1030,7 +1032,10 @@ function createDimensionBadgeTexture(label: string): THREE.CanvasTexture {
   ctx.fillStyle = '#ecfdf5'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = '800 30px JetBrains Mono, ui-monospace, monospace'
+  ctx.font =
+    variant === 'inner'
+      ? '700 28px Inter, -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans CJK TC", sans-serif'
+      : '800 30px JetBrains Mono, ui-monospace, monospace'
   ctx.fillText(label, w / 2, h / 2 + 1)
 
   const tex = new THREE.CanvasTexture(canvas)
@@ -1045,16 +1050,16 @@ function getFocusPresetPose(
 ): { euler: THREE.Euler; zoomZ: number } {
   switch (target) {
     case 'inner-tag':
-      return { euler: new THREE.Euler(0.18, -0.42, 0.0, 'YXZ'), zoomZ: 2.75 }
+      return { euler: new THREE.Euler(0.16, -0.88, 0.0, 'YXZ'), zoomZ: 2.85 }
     case 'side':
-      return { euler: new THREE.Euler(0.06, -Math.PI / 2 + 0.22, 0.0, 'YXZ'), zoomZ: 3.8 }
+      return { euler: new THREE.Euler(0.05, -Math.PI / 2 + 0.18, 0.0, 'YXZ'), zoomZ: 3.7 }
     case 'core':
-      return { euler: new THREE.Euler(0.05, -0.08, 0.0, 'YXZ'), zoomZ: 3.6 }
+      return { euler: new THREE.Euler(0.1, -0.52, 0.0, 'YXZ'), zoomZ: 3.6 }
     case 'rim-warning':
       return { euler: new THREE.Euler(0.55, -0.95, 0.1, 'YXZ'), zoomZ: 3.9 }
     case 'hero':
     default:
-      return { euler: new THREE.Euler(0.24, -0.58, 0.04, 'YXZ'), zoomZ: baseZ }
+      return { euler: new THREE.Euler(0.22, -0.78, 0.04, 'YXZ'), zoomZ: baseZ }
   }
 }
 
@@ -1498,12 +1503,16 @@ function setMatOpacityState(
   if (needsRecompile) mat.needsUpdate = true
 }
 
+const CORE_EXPLODE_Z = 0.26
+
 function applySpoolViewMode(
   dyn: DynamicRefs | null,
   gr: GuideRefs | null,
   mode: SpoolGuideViewMode,
 ) {
   if (gr) {
+    gr.frontFlange.position.z = mode === 'core' ? CORE_EXPLODE_Z : 0
+
     if (mode === 'full') {
       setMatOpacityState(gr.frontPlasticMat, 1, false, true)
       setMatOpacityState(gr.frontGridMat, 1, false, true)
@@ -1513,7 +1522,7 @@ function applySpoolViewMode(
         child.renderOrder = 0
       })
     } else {
-      const flangeOpacity = mode === 'core' ? 0.14 : 0.2
+      const flangeOpacity = mode === 'core' ? 0.3 : 0.28
       setMatOpacityState(gr.frontPlasticMat, flangeOpacity, true, false)
       setMatOpacityState(gr.frontGridMat, flangeOpacity, true, false)
       setMatOpacityState(gr.frontRibMat, flangeOpacity, true, false)
@@ -1602,6 +1611,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
   const tagDiameterMm = Number.isFinite(rawTagDia) ? Math.max(14, Math.min(36, rawTagDia)) : 25
   const viewMode: SpoolGuideViewMode = guide?.viewMode ?? 'full'
   const showZones = guide?.showZones ?? false
+  const innerLabel = guide?.innerLabel ?? 'INNER FACE'
   const focusTarget = guide?.focusPreset?.target
   const focusNonce = guide?.focusPreset?.nonce
 
@@ -1700,8 +1710,12 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     scene.add(rimLight)
 
     const spool = new THREE.Group()
-    // Hero 3/4 view showing perforated flange, side label, 3D threads, tucked tail, and inner core
-    const initialQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.24, -0.58, 0.04, 'YXZ'))
+    // Hero 3/4 view; deeper oblique angle in Guide mode so exploded inner-flange depth reads clearly
+    const initialQuat = new THREE.Quaternion().setFromEuler(
+      guideEnabledRef.current
+        ? new THREE.Euler(0.22, -0.78, 0.04, 'YXZ')
+        : new THREE.Euler(0.24, -0.58, 0.04, 'YXZ'),
+    )
     spool.quaternion.copy(initialQuat)
     scene.add(spool)
 
@@ -2192,6 +2206,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
     const tagR = (tagDiameterMm / 2) * 0.01
     const tagX = Math.cos(TAG_ANGLE) * TAG_RADIUS
     const tagY = Math.sin(TAG_ANGLE) * TAG_RADIUS
+    const frontZOffset = viewMode === 'core' ? CORE_EXPLODE_Z : 0
 
     // Realistic circular HF 13.56 MHz RFID wet-inlay stickers on inner flange face(s)
     if (showTags) {
@@ -2213,12 +2228,43 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       const tagGeo = new THREE.CylinderGeometry(tagR, tagR, 0.0032, 48)
       tagGeo.rotateX(Math.PI / 2)
 
+      // Kraft cardboard refill tab anchoring each tag directly to the inner cardboard core tube
+      const tabHalfH = tagR + 0.016
+      const tabStart = CORE_OUTER_R - 0.01
+      const tabEnd = TAG_RADIUS + tagR + 0.018
+      const tabShape = new THREE.Shape()
+      tabShape.moveTo(tabStart, -tabHalfH)
+      tabShape.lineTo(tabEnd - tabHalfH, -tabHalfH)
+      tabShape.absarc(tabEnd - tabHalfH, 0, tabHalfH, -Math.PI / 2, Math.PI / 2, false)
+      tabShape.lineTo(tabStart, tabHalfH)
+      tabShape.closePath()
+      const tabGeo = new THREE.ExtrudeGeometry(tabShape, {
+        depth: 0.0022,
+        bevelEnabled: false,
+        curveSegments: 24,
+      })
+      const tabMat = new THREE.MeshStandardMaterial({
+        color: 0xb68d5c,
+        roughness: 0.88,
+        metalness: 0.0,
+      })
+
+      const frontTab = new THREE.Mesh(tabGeo, tabMat)
+      frontTab.position.set(0, 0, TAG_INNER_Z - 0.0038)
+      frontTab.renderOrder = 2
+      gr.guideGroup.add(frontTab)
+
       const frontTag = new THREE.Mesh(tagGeo, [tagEdgeMat, tagFaceMat, tagFaceMat])
       frontTag.position.set(tagX, tagY, TAG_INNER_Z)
       frontTag.renderOrder = 3
       gr.guideGroup.add(frontTag)
 
       if (tagCount === 2) {
+        const backTab = new THREE.Mesh(tabGeo, tabMat)
+        backTab.position.set(0, 0, -TAG_INNER_Z + 0.0016)
+        backTab.renderOrder = 2
+        gr.guideGroup.add(backTab)
+
         const backTag = new THREE.Mesh(tagGeo, [tagEdgeMat, tagFaceMat, tagFaceMat])
         backTag.rotation.y = Math.PI
         backTag.position.set(tagX, tagY, -TAG_INNER_Z)
@@ -2226,29 +2272,120 @@ export const Spool3D: React.FC<Spool3DProps> = ({
         gr.guideGroup.add(backTag)
       }
 
-      gr.disposables.push(tagTex, tagFaceMat, tagEdgeMat, tagGeo)
+      gr.disposables.push(tagTex, tagFaceMat, tagEdgeMat, tagGeo, tabGeo, tabMat)
 
-      // In closed 'full' mode, render a subtle emerald halo ring on the outer face so the hidden tag location reads clearly
-      if (viewMode === 'full' && showZones) {
-        const haloRingGeo = new THREE.RingGeometry(tagR * 0.92, tagR * 1.18, 48)
-        const haloRingMat = new THREE.MeshBasicMaterial({
-          color: 0x10b981,
+      // In 'core' (exploded) mode, show dashed Z-axis alignment guides connecting the inner tag
+      // to its mating spot on the INNER wall of the pulled-open front flange
+      if (viewMode === 'core') {
+        const zStart = TAG_INNER_Z + 0.004
+        const zEnd = FLANGE_INNER_Z + CORE_EXPLODE_Z - 0.004
+        const guideLineMat = new THREE.LineDashedMaterial({
+          color: 0x34d399,
+          dashSize: 0.022,
+          gapSize: 0.016,
           transparent: true,
-          opacity: 0.78,
+          opacity: 0.85,
+        })
+        const guideOffsets: Array<[number, number]> = [
+          [tagX, tagY + tagR],
+          [tagX, tagY - tagR],
+          [tagX + tagR, tagY],
+        ]
+        for (const [gx, gy] of guideOffsets) {
+          const lineGeo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(gx, gy, zStart),
+            new THREE.Vector3(gx, gy, zEnd),
+          ])
+          const line = new THREE.Line(lineGeo, guideLineMat)
+          line.computeLineDistances()
+          line.renderOrder = 6
+          gr.guideGroup.add(line)
+          gr.disposables.push(lineGeo)
+        }
+
+        // Subtle dashed footprint ring on the INNER face of the exploded front flange
+        const mateDashTex = createRadialDashTexture('#34d399', 24)
+        const mateRingGeo = new THREE.RingGeometry(tagR * 0.92, tagR * 1.12, 48)
+        const mPos = mateRingGeo.attributes.position
+        const mUv = mateRingGeo.attributes.uv
+        for (let i = 0; i < mPos.count; i++) {
+          mUv.setXY(
+            i,
+            (mPos.getX(i) / (tagR * 1.12)) * 0.5 + 0.5,
+            (mPos.getY(i) / (tagR * 1.12)) * 0.5 + 0.5,
+          )
+        }
+        mUv.needsUpdate = true
+        const mateRingMat = new THREE.MeshBasicMaterial({
+          map: mateDashTex,
+          transparent: true,
+          opacity: 0.72,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+        const mateRing = new THREE.Mesh(mateRingGeo, mateRingMat)
+        mateRing.position.set(tagX, tagY, zEnd)
+        mateRing.renderOrder = 6
+        gr.guideGroup.add(mateRing)
+
+        gr.disposables.push(guideLineMat, mateDashTex, mateRingGeo, mateRingMat)
+      }
+
+      // Crisp floating "INNER FACE" / "貼於內側" badge with pointer tick directly above the inner tag
+      if (viewMode !== 'full') {
+        const innerTex = createDimensionBadgeTexture(innerLabel, 'inner')
+        const innerBadgeGeo = new THREE.PlaneGeometry(0.28, 0.072)
+        const innerBadgeMat = new THREE.MeshBasicMaterial({
+          map: innerTex,
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+        const innerBadgeY = tagY + tagR + 0.095
+        const innerBadge = new THREE.Mesh(innerBadgeGeo, innerBadgeMat)
+        innerBadge.position.set(tagX, innerBadgeY, TAG_INNER_Z + 0.006)
+        innerBadge.renderOrder = 9
+        gr.guideGroup.add(innerBadge)
+
+        const stemH = 0.052
+        const stemGeo = new THREE.PlaneGeometry(0.008, stemH)
+        const stemMat = new THREE.MeshBasicMaterial({
+          color: 0x6ee7b7,
+          transparent: true,
+          opacity: 0.95,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        })
+        const stemMesh = new THREE.Mesh(stemGeo, stemMat)
+        stemMesh.position.set(tagX, tagY + tagR + stemH / 2 + 0.008, TAG_INNER_Z + 0.005)
+        stemMesh.renderOrder = 8
+        gr.guideGroup.add(stemMesh)
+
+        gr.disposables.push(innerTex, innerBadgeGeo, innerBadgeMat, stemGeo, stemMat)
+      }
+
+      // In closed 'full' mode, render only a subtle dashed outline on the outer face showing where the hidden inner tag sits behind the wall
+      if (viewMode === 'full' && showZones) {
+        const haloDashTex = createRadialDashTexture('#10b981', 24)
+        const haloRingGeo = new THREE.RingGeometry(tagR * 0.92, tagR * 1.16, 48)
+        const hPos = haloRingGeo.attributes.position
+        const hUv = haloRingGeo.attributes.uv
+        for (let i = 0; i < hPos.count; i++) {
+          hUv.setXY(
+            i,
+            (hPos.getX(i) / (tagR * 1.16)) * 0.5 + 0.5,
+            (hPos.getY(i) / (tagR * 1.16)) * 0.5 + 0.5,
+          )
+        }
+        hUv.needsUpdate = true
+        const haloRingMat = new THREE.MeshBasicMaterial({
+          map: haloDashTex,
+          transparent: true,
+          opacity: 0.68,
           side: THREE.DoubleSide,
           depthWrite: false,
           polygonOffset: true,
           polygonOffsetFactor: -2,
-        })
-        const haloDiscGeo = new THREE.CircleGeometry(tagR * 0.92, 48)
-        const haloDiscMat = new THREE.MeshBasicMaterial({
-          color: 0x10b981,
-          transparent: true,
-          opacity: 0.16,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
         })
 
         const frontHalo = new THREE.Mesh(haloRingGeo, haloRingMat)
@@ -2256,26 +2393,15 @@ export const Spool3D: React.FC<Spool3DProps> = ({
         frontHalo.renderOrder = 4
         gr.guideGroup.add(frontHalo)
 
-        const frontDisc = new THREE.Mesh(haloDiscGeo, haloDiscMat)
-        frontDisc.position.set(tagX, tagY, FLANGE_OUTER_Z + 0.0042)
-        frontDisc.renderOrder = 4
-        gr.guideGroup.add(frontDisc)
-
         if (tagCount === 2) {
           const backHalo = new THREE.Mesh(haloRingGeo, haloRingMat)
           backHalo.rotation.y = Math.PI
           backHalo.position.set(tagX, tagY, -(FLANGE_OUTER_Z + 0.0045))
           backHalo.renderOrder = 4
           gr.guideGroup.add(backHalo)
-
-          const backDisc = new THREE.Mesh(haloDiscGeo, haloDiscMat)
-          backDisc.rotation.y = Math.PI
-          backDisc.position.set(tagX, tagY, -(FLANGE_OUTER_Z + 0.0042))
-          backDisc.renderOrder = 4
-          gr.guideGroup.add(backDisc)
         }
 
-        gr.disposables.push(haloRingGeo, haloRingMat, haloDiscGeo, haloDiscMat)
+        gr.disposables.push(haloDashTex, haloRingGeo, haloRingMat)
       }
     }
 
@@ -2383,7 +2509,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       })
 
       const frontRimWrap = new THREE.Mesh(rimWrapGeo, rimWrapMat)
-      frontRimWrap.position.z = FLANGE_CENTER_Z
+      frontRimWrap.position.z = FLANGE_CENTER_Z + frontZOffset
       frontRimWrap.renderOrder = 6
       gr.guideGroup.add(frontRimWrap)
 
@@ -2417,7 +2543,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       })
 
       const frontRimRing = new THREE.Mesh(rimRingGeo, rimRingMat)
-      frontRimRing.position.z = FLANGE_OUTER_Z + 0.0055
+      frontRimRing.position.z = FLANGE_OUTER_Z + 0.0055 + frontZOffset
       frontRimRing.renderOrder = 6
       gr.guideGroup.add(frontRimRing)
 
@@ -2436,7 +2562,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
       })
 
       const frontTorus = new THREE.Mesh(rimTorusGeo, rimTorusMat)
-      frontTorus.position.z = FLANGE_OUTER_Z
+      frontTorus.position.z = FLANGE_OUTER_Z + frontZOffset
       frontTorus.renderOrder = 6
       gr.guideGroup.add(frontTorus)
 
@@ -2468,7 +2594,7 @@ export const Spool3D: React.FC<Spool3DProps> = ({
         rimTorusMat,
       )
     }
-  }, [hasGuide, showTags, tagCount, tagDiameterMm, viewMode, showZones])
+  }, [hasGuide, showTags, tagCount, tagDiameterMm, viewMode, showZones, innerLabel])
 
   // 4. Smoothly animate spool orientation & zoom when focusPreset.nonce increments
   useEffect(() => {
