@@ -128,3 +128,10 @@ Open the in-app **Guide** button to inspect tag placement on the interactive 3D 
 Architecture decisions and design tradeoffs (web app / PWA vs native iOS, FUID write ordering, offline library bundling, and UI/viewport choices) are documented in the [project Wiki](https://github.com/pewsheen/bambu-rfid/wiki):
 
 - [Design Notes & Tradeoffs](https://github.com/pewsheen/bambu-rfid/wiki/Design-Notes)
+
+---
+
+## License
+
+- **App source code (`src/`, `scripts/`, etc.):** Licensed under the [MIT License](LICENSE).
+- **Bundled filament tag library (`public/library/`):** Licensed under the [GNU General Public License v3.0 (GPL-3.0)](public/library/LICENSE), derived and repacked from [`queengooborg/Bambu-Lab-RFID-Library`](https://github.com/queengooborg/Bambu-Lab-RFID-Library) via `scripts/build-library.mjs` (see [`public/library/NOTICE.md`](public/library/NOTICE.md)).
