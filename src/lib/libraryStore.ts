@@ -1,9 +1,23 @@
 import type { LibraryCatalog, UidEntry, WriteHistoryEntry } from '../types'
 import { DUMP_SIZE } from './bambuRfid'
 
+export type ThemeMode = 'system' | 'light' | 'dark'
+export type AccentTheme = 'emerald' | 'ocean' | 'amber' | 'violet' | 'rose' | 'slate'
+
+export const ACCENT_THEMES: readonly { id: AccentTheme; swatch: string; darkSwatch: string }[] = [
+  { id: 'emerald', swatch: '#00a23b', darkSwatch: '#12b84f' },
+  { id: 'ocean', swatch: '#1d63dc', darkSwatch: '#4f8fff' },
+  { id: 'amber', swatch: '#c26a08', darkSwatch: '#f59e0b' },
+  { id: 'violet', swatch: '#7c3aed', darkSwatch: '#a78bfa' },
+  { id: 'rose', swatch: '#d62857', darkSwatch: '#fb7185' },
+  { id: 'slate', swatch: '#334155', darkSwatch: '#94a3b8' },
+]
+
 const FAVORITES_KEY = 'bambu-rfid.favorites.v1'
 const HISTORY_KEY = 'bambu-rfid.history.v1'
 const THEME_KEY = 'bambu-rfid.theme.v1'
+const ACCENT_KEY = 'bambu-rfid.accent.v1'
+const SHOW_3D_KEY = 'bambu-rfid.show3d.v1'
 
 let catalogCache: LibraryCatalog | null = null
 let primaryDumpsCache: Uint8Array | null = null
@@ -86,23 +100,114 @@ export function saveWriteHistory(entries: WriteHistoryEntry[]): void {
   }
 }
 
-export function loadTheme(): 'light' | 'dark' {
+export function loadThemeMode(): ThemeMode {
   try {
     const saved = localStorage.getItem(THEME_KEY)
-    if (saved === 'light' || saved === 'dark') return saved
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-      return 'dark'
-    }
+    if (saved === 'light' || saved === 'dark' || saved === 'system') return saved
   } catch {
     // ignore
+  }
+  return 'system'
+}
+
+export function saveThemeMode(mode: ThemeMode): void {
+  try {
+    localStorage.setItem(THEME_KEY, mode)
+  } catch {
+    // ignore
+  }
+}
+
+export function resolveThemeMode(mode: ThemeMode): 'light' | 'dark' {
+  if (mode === 'light' || mode === 'dark') return mode
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark'
   }
   return 'light'
 }
 
-export function saveTheme(theme: 'light' | 'dark'): void {
+export function loadAccentTheme(): AccentTheme {
   try {
-    localStorage.setItem(THEME_KEY, theme)
+    const saved = localStorage.getItem(ACCENT_KEY) as AccentTheme | null
+    if (saved && ACCENT_THEMES.some((t) => t.id === saved)) return saved
   } catch {
     // ignore
   }
+  return 'emerald'
+}
+
+export function saveAccentTheme(accent: AccentTheme): void {
+  try {
+    localStorage.setItem(ACCENT_KEY, accent)
+  } catch {
+    // ignore
+  }
+}
+
+export function loadShow3D(): boolean {
+  try {
+    const saved = localStorage.getItem(SHOW_3D_KEY)
+    if (saved === 'false' || saved === '0') return false
+    if (saved === 'true' || saved === '1') return true
+  } catch {
+    // ignore
+  }
+  return true
+}
+
+export function saveShow3D(enabled: boolean): void {
+  try {
+    localStorage.setItem(SHOW_3D_KEY, enabled ? 'true' : 'false')
+  } catch {
+    // ignore
+  }
+}
+
+export async function clearPwaCache(): Promise<{ cachesDeleted: number; workersUnregistered: number }> {
+  catalogCache = null
+  primaryDumpsCache = null
+  extraDumpsCache = null
+
+  let cachesDeleted = 0
+  let workersUnregistered = 0
+
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const names = await window.caches.keys()
+      const results = await Promise.all(names.map((name) => window.caches.delete(name)))
+      cachesDeleted = results.filter(Boolean).length
+    } catch {
+      // ignore CacheStorage errors
+    }
+  }
+
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations()
+      const results = await Promise.all(regs.map((r) => r.unregister()))
+      workersUnregistered = results.filter(Boolean).length
+    } catch {
+      // ignore ServiceWorker errors
+    }
+  }
+
+  return { cachesDeleted, workersUnregistered }
+}
+
+export function clearAppStorage(): number {
+  let removed = 0
+  try {
+    const keys: string[] = []
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('bambu-rfid')) keys.push(k)
+    }
+    for (const k of keys) {
+      localStorage.removeItem(k)
+      removed += 1
+    }
+  } catch {
+    // ignore
+  }
+  return removed
 }

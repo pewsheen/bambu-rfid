@@ -3,10 +3,8 @@ import {
   BookOpen,
   Check,
   Globe,
-  Moon,
-  ScanLine,
-  Sun,
-  Upload,
+  Import,
+  Settings,
 } from 'lucide-react'
 import type { DeviceInfo } from '../types'
 import { LOCALE_OPTIONS, useI18n } from '../i18n'
@@ -15,12 +13,11 @@ interface HeaderProps {
   device: DeviceInfo | null
   filamentCount: number
   variantCount: number
-  theme: 'light' | 'dark'
   guideOpen: boolean
+  settingsOpen: boolean
   onGoHome: () => void
   onToggleGuide: () => void
-  onToggleTheme: () => void
-  onOpenScan: () => void
+  onOpenSettings: () => void
   onOpenImport: () => void
   onToggleConnFocus: () => void
 }
@@ -29,12 +26,11 @@ export const Header: React.FC<HeaderProps> = ({
   device,
   filamentCount,
   variantCount,
-  theme,
   guideOpen,
+  settingsOpen,
   onGoHome,
   onToggleGuide,
-  onToggleTheme,
-  onOpenScan,
+  onOpenSettings,
   onOpenImport,
   onToggleConnFocus,
 }) => {
@@ -126,18 +122,6 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           <button
-            id="btn-open-scan"
-            type="button"
-            className="icon-btn"
-            onClick={onOpenScan}
-            title={t.header.scanTitle}
-            aria-label={t.header.scanTag}
-          >
-            <ScanLine size={15} />
-            <span className="hide-xs">{t.header.scanTag}</span>
-          </button>
-
-          <button
             id="btn-open-import"
             type="button"
             className="icon-btn"
@@ -145,7 +129,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={t.header.importTitle}
             aria-label={t.header.import}
           >
-            <Upload size={15} />
+            <Import size={15} />
             <span className="hide-xs">{t.header.import}</span>
           </button>
 
@@ -206,14 +190,14 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <button
-            id="btn-toggle-theme"
+            id="btn-open-settings"
             type="button"
-            className="icon-btn square"
-            onClick={onToggleTheme}
-            aria-label={t.header.switchTheme(theme === 'light' ? 'dark' : 'light')}
-            title={t.header.switchTheme(theme === 'light' ? 'dark' : 'light')}
+            className={`icon-btn square ${settingsOpen ? 'active' : ''}`}
+            onClick={onOpenSettings}
+            aria-label={t.header.settings}
+            title={t.header.settings}
           >
-            {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+            <Settings size={15} />
           </button>
         </div>
       </div>

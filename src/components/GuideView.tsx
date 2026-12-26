@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   ArrowLeft,
+  Box,
   Cable,
+  Check,
   CheckCircle2,
   Cpu,
   ExternalLink,
@@ -10,6 +12,7 @@ import {
   GitCommitHorizontal,
   Info,
   Layers,
+  Link2,
   Radio,
   RefreshCw,
   Ruler,
@@ -24,7 +27,6 @@ import { guideEn, type GuideCopy } from '../i18n/guide/en'
 import { guideZhHant } from '../i18n/guide/zhHant'
 import { guideZhHans } from '../i18n/guide/zhHans'
 import { guideJa } from '../i18n/guide/ja'
-import { APP_BUILD } from '../lib/appVersion'
 import { Spool3D, type SpoolGuideConfig } from './Spool3D'
 
 const GUIDE_COPY: Record<Locale, GuideCopy> = {
@@ -37,6 +39,12 @@ const GUIDE_COPY: Record<Locale, GuideCopy> = {
 interface GuideViewProps {
   catalog: LibraryCatalog | null
   theme: 'light' | 'dark'
+  show3D: boolean
+  initialSection: string | null
+  onEnable3D: () => void
+  onSelectSection: (sectionId: string) => void
+  onCopyShareLink: () => void
+  shareCopied: boolean
   onBack: () => void
 }
 
@@ -219,7 +227,17 @@ const SOURCES: SourceItem[] = [
   },
 ]
 
-export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) => {
+export const GuideView: React.FC<GuideViewProps> = ({
+  catalog,
+  theme,
+  show3D,
+  initialSection,
+  onEnable3D,
+  onSelectSection,
+  onCopyShareLink,
+  shareCopied,
+  onBack,
+}) => {
   const { locale, t } = useI18n()
   const g = GUIDE_COPY[locale]
   const paneRef = useRef<HTMLElement | null>(null)
@@ -248,6 +266,15 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  useEffect(() => {
+    if (!initialSection) return
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(initialSection)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 50)
+    return () => window.clearTimeout(timer)
+  }, [initialSection])
+
   const guideConfig: SpoolGuideConfig = useMemo(
     () => ({
       showTags: true,
@@ -266,6 +293,7 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
   }
 
   const jumpTo = (id: string) => {
+    onSelectSection(id)
     const el = document.getElementById(id)
     if (!el) return
     el.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -294,10 +322,22 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
         {/* Top bar / Hero */}
         <section className="guide-hero">
           <div className="guide-hero-top">
-            <button id="btn-guide-back" type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
-              <ArrowLeft size={14} />
-              <span>{g.backToLibrary}</span>
-            </button>
+            <div className="guide-hero-actions">
+              <button id="btn-guide-back" type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
+                <ArrowLeft size={14} />
+                <span>{g.backToLibrary}</span>
+              </button>
+              <button
+                id="btn-copy-guide-link"
+                type="button"
+                className={`btn btn-secondary btn-sm ${shareCopied ? 'btn-primary' : ''}`}
+                onClick={onCopyShareLink}
+                title={shareCopied ? t.settings.linkCopied : t.settings.copyLink}
+              >
+                {shareCopied ? <Check size={13} /> : <Link2 size={13} />}
+                <span>{shareCopied ? t.settings.linkCopied : t.settings.copyLink}</span>
+              </button>
+            </div>
 
             <nav className="guide-quick-nav" aria-label={g.quickNavAria}>
               {quickNav.map((item) => (
@@ -333,43 +373,55 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
           <div className="guide-explorer-grid">
             <div className="guide-spool-column">
               <div className="guide-spool-stage">
-                <Spool3D
-                  colors={['#00AE42']}
-                  subtype="PLA Basic"
-                  materialLabel="PLA Basic"
-                  weightGrams={1000}
-                  height={stageHeight}
-                  autoRotateDefault={false}
-                  guide={guideConfig}
-                />
+                {show3D ? (
+                  <Spool3D
+                    colors={['#00AE42']}
+                    subtype="PLA Basic"
+                    materialLabel="PLA Basic"
+                    weightGrams={1000}
+                    height={stageHeight}
+                    autoRotateDefault={false}
+                    guide={guideConfig}
+                  />
+                ) : (
+                  <div className="guide-3d-disabled">
+                    <Box size={26} style={{ opacity: 0.55 }} />
+                    <p>{t.settings.disabled3dHint}</p>
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={onEnable3D}>
+                      {t.settings.enable3dBtn}
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <div className="guide-preset-bar" role="group" aria-label={g.placement.cameraAria}>
-                <span className="guide-control-inline-label">
-                  <Eye size={13} />
-                  <span>{g.placement.cameraLabel}</span>
-                </span>
-                {(
-                  [
-                    { id: 'hero', label: g.placement.presets.hero },
-                    { id: 'inner-tag', label: g.placement.presets.innerTag },
-                    { id: 'side', label: g.placement.presets.side },
-                    { id: 'rim-warning', label: g.placement.presets.rimWarning },
-                  ] as const
-                ).map((preset) => (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    className={`guide-pill-btn ${activePreset === preset.id ? 'active' : ''} ${
-                      preset.id === 'rim-warning' ? 'danger-tint' : ''
-                    }`}
-                    aria-pressed={activePreset === preset.id}
-                    onClick={() => handleFocusPreset(preset.id)}
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
+              {show3D && (
+                <div className="guide-preset-bar" role="group" aria-label={g.placement.cameraAria}>
+                  <span className="guide-control-inline-label">
+                    <Eye size={13} />
+                    <span>{g.placement.cameraLabel}</span>
+                  </span>
+                  {(
+                    [
+                      { id: 'hero', label: g.placement.presets.hero },
+                      { id: 'inner-tag', label: g.placement.presets.innerTag },
+                      { id: 'side', label: g.placement.presets.side },
+                      { id: 'rim-warning', label: g.placement.presets.rimWarning },
+                    ] as const
+                  ).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      className={`guide-pill-btn ${activePreset === preset.id ? 'active' : ''} ${
+                        preset.id === 'rim-warning' ? 'danger-tint' : ''
+                      }`}
+                      aria-pressed={activePreset === preset.id}
+                      onClick={() => handleFocusPreset(preset.id)}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               <p className="guide-stage-caption">
                 {viewMode === 'full' && (
@@ -992,49 +1044,13 @@ export const GuideView: React.FC<GuideViewProps> = ({ catalog, theme, onBack }) 
         </section>
 
         <footer className="app-footer">
-          <div className="footer-meta-group">
-            <span>
-              {t.app.footerLibPrefix}
-              {catalog && commitUrl ? (
-                <a
-                  className="mono commit-link"
-                  href={commitUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={t.app.viewCommitTitle(catalog.sourceRepo, catalog.sourceCommit)}
-                >
-                  {catalog.sourceRepo}@{catalog.sourceCommit}
-                </a>
-              ) : (
-                <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
-                  queengooborg/Bambu-Lab-RFID-Library
-                </a>
-              )}
-            </span>
-            {(commitDateShort || generatedDateShort) && (
-              <>
-                <span className="footer-sep" aria-hidden="true">·</span>
-                <span>{t.app.footerLibUpdated(commitDateShort ?? generatedDateShort!)}</span>
-              </>
-            )}
-            <span className="footer-sep" aria-hidden="true">·</span>
-            <span>
-              {t.app.footerAppLabel}{' '}
-              {APP_BUILD.commitUrl ? (
-                <a
-                  className="mono commit-link"
-                  href={APP_BUILD.commitUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  title={t.app.viewCommitTitle(APP_BUILD.repo, APP_BUILD.commit)}
-                >
-                  {APP_BUILD.version}
-                </a>
-              ) : (
-                <span className="mono">{APP_BUILD.version}</span>
-              )}
-            </span>
-          </div>
+          <span>
+            {t.app.footerLibPrefix}
+            <a href={repoUrl} target="_blank" rel="noreferrer">
+              {catalog?.sourceRepo ?? 'queengooborg/Bambu-Lab-RFID-Library'}
+            </a>
+            {catalog ? t.app.footerBundled(catalog.stats.bundledUidCount) : ''}
+          </span>
           <button type="button" className="guide-footer-back" onClick={onBack}>
             {g.footer.back}
           </button>

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Check,
   CheckCircle2,
   Download,
   ExternalLink,
+  Link2,
   Loader2,
   Lock,
   PanelRightClose,
@@ -52,6 +54,9 @@ interface WriterPanelProps {
   onClearCustom: () => void
   favorite: boolean
   onToggleFavorite: () => void
+  show3D: boolean
+  onCopyShareLink: () => void
+  shareCopied: boolean
   device: DeviceInfo | null
   platform: PlatformCapabilities
   writeMode: WriteMode
@@ -85,6 +90,9 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   onClearCustom,
   favorite,
   onToggleFavorite,
+  show3D,
+  onCopyShareLink,
+  shareCopied,
   device,
   platform,
   writeMode,
@@ -114,8 +122,8 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   const logEndRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
-    if (!open) setShow3DModal(false)
-  }, [open])
+    if (!open || !show3D) setShow3DModal(false)
+  }, [open, show3D])
 
   useEffect(() => {
     if (open) {
@@ -256,7 +264,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
             </div>
           ) : (
             <>
-              {open && !show3DModal && (
+              {show3D && open && !show3DModal && (
                 <Spool3D
                   colors={colors}
                   alpha={alpha}
@@ -295,15 +303,27 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       <X size={15} />
                     </button>
                   ) : (
-                    <button
-                      type="button"
-                      className={`icon-btn square ${favorite ? 'active' : ''}`}
-                      style={favorite ? { color: '#eab308' } : undefined}
-                      title={favorite ? t.writer.removeFav : t.writer.addFav}
-                      onClick={onToggleFavorite}
-                    >
-                      <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        className={`icon-btn square ${favorite ? 'active' : ''}`}
+                        style={favorite ? { color: '#eab308' } : undefined}
+                        title={favorite ? t.writer.removeFav : t.writer.addFav}
+                        onClick={onToggleFavorite}
+                      >
+                        <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
+                      </button>
+                      <button
+                        id="btn-copy-filament-link"
+                        type="button"
+                        className={`icon-btn square ${shareCopied ? 'active' : ''}`}
+                        title={shareCopied ? t.settings.linkCopied : t.settings.copyLink}
+                        aria-label={shareCopied ? t.settings.linkCopied : t.settings.copyLink}
+                        onClick={onCopyShareLink}
+                      >
+                        {shareCopied ? <Check size={14} /> : <Link2 size={14} />}
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
@@ -783,7 +803,7 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
         </div>
       </aside>
       <Spool3DModal
-        open={show3DModal}
+        open={show3D && show3DModal}
         onClose={() => setShow3DModal(false)}
         title={displayTitle}
         subtitle={displayEyebrow}

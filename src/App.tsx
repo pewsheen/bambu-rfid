@@ -16,16 +16,24 @@ import type {
 import { parseAndVerifyBambuDump, validateForWrite } from './lib/bambuRfid'
 import { chameleonService } from './lib/chameleon'
 import {
+  clearAppStorage,
   getDumpBytes,
+  loadAccentTheme,
   loadFavorites,
   loadLibraryCatalog,
-  loadTheme,
+  loadShow3D,
+  loadThemeMode,
   loadWriteHistory,
+  resolveThemeMode,
+  saveAccentTheme,
   saveFavorites,
-  saveTheme,
+  saveShow3D,
+  saveThemeMode,
   saveWriteHistory,
+  type AccentTheme,
+  type ThemeMode,
 } from './lib/libraryStore'
-import { APP_BUILD } from './lib/appVersion'
+import { parseUrlNav, syncUrlNav, type SortOption } from './lib/urlNavigation'
 import { detectPlatform } from './lib/platform'
 import { useI18n } from './i18n'
 import { ConnectionBar } from './components/ConnectionBar'
@@ -33,10 +41,8 @@ import { FilamentCard } from './components/FilamentCard'
 import { GuideView } from './components/GuideView'
 import { Header } from './components/Header'
 import { ImportCustomModal } from './components/ImportCustomModal'
-import { ScanModal } from './components/ScanModal'
+import { SettingsModal } from './components/SettingsModal'
 import { WriterPanel } from './components/WriterPanel'
-
-type SortOption = 'category' | 'name' | 'scans' | 'weight'
 
 const SPLIT_RATIO_KEY = 'bambu-rfid:split-ratio'
 const MIN_SPLIT_RATIO = 0.28
@@ -84,30 +90,41 @@ function shortSubtypeLabel(category: string, subtype: string, standardLabel: str
 }
 
 export const App: React.FC = () => {
-  const { t } = useI18n()
+  const { t, useAutoLocale } = useI18n()
   const platform = useMemo(() => detectPlatform(), [])
+  const initialNav = useMemo(
+    () => (typeof window !== 'undefined' ? parseUrlNav(window.location.search, window.location.hash) : parseUrlNav('', '')),
+    [],
+  )
 
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => loadTheme())
+  // Appearance & preferences
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => loadThemeMode())
+  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() => resolveThemeMode(loadThemeMode()))
+  const [accentTheme, setAccentTheme] = useState<AccentTheme>(() => loadAccentTheme())
+  const [show3D, setShow3D] = useState<boolean>(() => loadShow3D())
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [shareCopied, setShareCopied] = useState(false)
+
   const [catalog, setCatalog] = useState<LibraryCatalog | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
 
-  // Filters
-  const [search, setSearch] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<string>('ALL')
-  const [selectedSubtype, setSelectedSubtype] = useState<string>('ALL')
-  const [onlyFavorites, setOnlyFavorites] = useState(false)
-  const [sortBy, setSortBy] = useState<SortOption>('category')
+  // Filters (initialized from URL)
+  const [search, setSearch] = useState(initialNav.search)
+  const [selectedCategory, setSelectedCategory] = useState<string>(initialNav.category)
+  const [selectedSubtype, setSelectedSubtype] = useState<string>(initialNav.subtype)
+  const [onlyFavorites, setOnlyFavorites] = useState(initialNav.favoritesOnly)
+  const [sortBy, setSortBy] = useState<SortOption>(initialNav.sort)
 
   // Persistence
   const [favorites, setFavorites] = useState<string[]>(() => loadFavorites())
   const [history, setHistory] = useState<WriteHistoryEntry[]>(() => loadWriteHistory())
 
-  // Selection
-  const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [variantIndex, setVariantIndex] = useState(0)
-  const [uidIndex, setUidIndex] = useState(0)
+  // Selection (initialized from URL)
+  const [selectedId, setSelectedId] = useState<string | null>(initialNav.filament)
+  const [variantIndex, setVariantIndex] = useState(initialNav.variant)
+  const [uidIndex, setUidIndex] = useState(initialNav.uid)
   const [customDump, setCustomDump] = useState<CustomDumpEntry | null>(null)
-  const [writerOpen, setWriterOpen] = useState(false)
+  const [writerOpen, setWriterOpen] = useState(Boolean(initialNav.filament))
   const workspaceRef = useRef<HTMLElement | null>(null)
   const draggingSplitRef = useRef(false)
   const dragRatioRef = useRef<number | null>(null)
@@ -184,13 +201,19 @@ export const App: React.FC = () => {
   const [lastInspection, setLastInspection] = useState<TagInspection | null>(null)
   const [logs, setLogs] = useState<LogEntry[]>([])
 
-  // Modals
-  const [scanOpen, setScanOpen] = useState(false)
+  // Modals & Views
   const [scanningModal, setScanningModal] = useState(false)
   const [scanResult, setScanResult] = useState<TagInspection | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
   const [importOpen, setImportOpen] = useState(false)
-  const [guideOpen, setGuideOpen] = useState(false)
+  const [guideOpen, setGuideOpen] = useState(initialNav.view === 'guide')
+  const [guideSection, setGuideSection] = useState<string | null>(initialNav.section)
+
+  // Track whether the next URL sync should push a history entry, replace, or skip (during popstate/mount)
+  const navSyncModeRef = useRef<'push' | 'replace' | 'skip'>('skip')
+  const markPushNav = useCallback(() => {
+    navSyncModeRef.current = 'push'
+  }, [])
 
   const addLog = useCallback((level: LogLevel, message: string) => {
     setLogs((prev) => [
@@ -238,23 +261,150 @@ export const App: React.FC = () => {
     }
   }, [])
 
-  // Theme sync
+  // Theme & Accent & 3D preference sync
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
-    saveTheme(theme)
-  }, [theme])
+    saveThemeMode(themeMode)
+    const updateResolved = () => setResolvedTheme(resolveThemeMode(themeMode))
+    updateResolved()
+    if (themeMode !== 'system' || typeof window === 'undefined' || !window.matchMedia) return
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    mq.addEventListener('change', updateResolved)
+    return () => mq.removeEventListener('change', updateResolved)
+  }, [themeMode])
 
-  // Load library catalog on boot
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme)
+  }, [resolvedTheme])
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-accent', accentTheme)
+    saveAccentTheme(accentTheme)
+  }, [accentTheme])
+
+  useEffect(() => {
+    saveShow3D(show3D)
+  }, [show3D])
+
+  // Sync app navigation state to URL (shareable links & browser back/forward)
+  useEffect(() => {
+    const mode = navSyncModeRef.current
+    navSyncModeRef.current = 'replace'
+    if (mode === 'skip') return
+    syncUrlNav(
+      {
+        view: guideOpen ? 'guide' : 'library',
+        section: guideOpen ? guideSection : null,
+        filament: !guideOpen && writerOpen && !customDump ? selectedId : null,
+        variant: variantIndex,
+        uid: uidIndex,
+        category: selectedCategory,
+        subtype: selectedSubtype,
+        search,
+        favoritesOnly: onlyFavorites,
+        sort: sortBy,
+      },
+      mode,
+    )
+  }, [
+    guideOpen,
+    guideSection,
+    writerOpen,
+    customDump,
+    selectedId,
+    variantIndex,
+    uidIndex,
+    selectedCategory,
+    selectedSubtype,
+    search,
+    onlyFavorites,
+    sortBy,
+  ])
+
+  // Browser Back / Forward navigation support
+  useEffect(() => {
+    const onPopState = () => {
+      navSyncModeRef.current = 'skip'
+      const nav = parseUrlNav(window.location.search, window.location.hash)
+      setGuideOpen(nav.view === 'guide')
+      setGuideSection(nav.section)
+      setSearch(nav.search)
+      setSelectedCategory(nav.category)
+      setSelectedSubtype(nav.subtype)
+      setOnlyFavorites(nav.favoritesOnly)
+      setSortBy(nav.sort)
+      if (nav.filament) {
+        setCustomDump(null)
+        setSelectedId(nav.filament)
+        setVariantIndex(nav.variant)
+        setUidIndex(nav.uid)
+        setWriterOpen(true)
+      } else {
+        setWriterOpen(false)
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  const handleCopyShareLink = useCallback(() => {
+    const url = window.location.href
+    const finish = () => {
+      setShareCopied(true)
+      window.setTimeout(() => setShareCopied(false), 1800)
+    }
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(url).then(finish).catch(() => {
+        window.prompt(t.settings.copyLink, url)
+      })
+    } else {
+      window.prompt(t.settings.copyLink, url)
+    }
+  }, [t.settings.copyLink])
+
+  const handleClearStorage = useCallback(() => {
+    const removed = clearAppStorage()
+    setFavorites([])
+    setHistory([])
+    setThemeMode('system')
+    setAccentTheme('emerald')
+    setShow3D(true)
+    setWriterRatio(null)
+    workspaceRef.current?.style.removeProperty('--writer-width')
+    useAutoLocale()
+    return removed
+  }, [useAutoLocale])
+
+  // Load library catalog on boot (preserve deep-linked filament if present in URL)
   useEffect(() => {
     loadLibraryCatalog()
       .then((cat) => {
         setCatalog(cat)
+        const linked = initialNav.filament
+          ? cat.filaments.find((f) => f.id === initialNav.filament)
+          : null
+        if (linked) {
+          const clampedVar = Math.min(initialNav.variant, Math.max(0, linked.variants.length - 1))
+          const maxUid = Math.max(0, (linked.variants[clampedVar]?.uids.length ?? 1) - 1)
+          const clampedUid = Math.min(initialNav.uid, maxUid)
+          navSyncModeRef.current = 'skip'
+          setSelectedId(linked.id)
+          setVariantIndex(clampedVar)
+          setUidIndex(clampedUid)
+          setWriterOpen(true)
+          return
+        }
         const starter = cat.filaments.find((f) => f.subtype === 'PLA Basic' && f.colorName === 'Bambu Green')
           ?? cat.filaments[0]
-        if (starter) setSelectedId(starter.id)
+        if (starter) {
+          navSyncModeRef.current = 'skip'
+          setSelectedId(starter.id)
+          setVariantIndex(0)
+          setUidIndex(0)
+          if (initialNav.filament) setWriterOpen(false)
+        }
       })
       .catch((err) => setLoadError(err instanceof Error ? err.message : String(err)))
-  }, [])
+  }, [initialNav])
 
   // Disconnect listener
   useEffect(() => {
@@ -383,6 +533,7 @@ export const App: React.FC = () => {
   }, [catalog, search, selectedCategory, selectedSubtype, onlyFavorites, favorites, sortBy])
 
   const handleSelectFilament = (id: string) => {
+    markPushNav()
     setCustomDump(null)
     setSelectedId(id)
     setVariantIndex(0)
@@ -559,6 +710,7 @@ export const App: React.FC = () => {
     const byVar = catalog.filaments.find((f) => f.variants.some((v) => v.variantId === variantId))
     const match = byUid ?? byVar
     if (match) {
+      markPushNav()
       setCustomDump(null)
       setSelectedCategory('ALL')
       setSelectedSubtype('ALL')
@@ -568,9 +720,12 @@ export const App: React.FC = () => {
       setVariantIndex(Math.max(0, vi))
       setUidIndex(0)
       setGuideOpen(false)
+      setGuideSection(null)
       setWriterOpen(true)
     } else if (variantId) {
+      markPushNav()
       setGuideOpen(false)
+      setGuideSection(null)
       setSearch(variantId)
     }
   }
@@ -590,24 +745,31 @@ export const App: React.FC = () => {
         device={device}
         filamentCount={catalog?.stats.filamentCount ?? 0}
         variantCount={catalog?.stats.variantCount ?? 0}
-        theme={theme}
         guideOpen={guideOpen}
+        settingsOpen={settingsOpen}
         onGoHome={() => {
+          markPushNav()
           setGuideOpen(false)
-          setScanOpen(false)
+          setGuideSection(null)
           setImportOpen(false)
-          if (window.matchMedia('(max-width: 780px)').matches) {
-            setWriterOpen(false)
-          }
+          setSettingsOpen(false)
+          setWriterOpen(false)
           window.requestAnimationFrame(handleScrollToTop)
         }}
-        onToggleGuide={() => setGuideOpen((v) => !v)}
-        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
-        onOpenScan={() => setScanOpen(true)}
+        onToggleGuide={() => {
+          markPushNav()
+          setGuideOpen((v) => {
+            if (v) setGuideSection(null)
+            return !v
+          })
+        }}
+        onOpenSettings={() => setSettingsOpen(true)}
         onOpenImport={() => setImportOpen(true)}
         onToggleConnFocus={() => {
           if (guideOpen) {
+            markPushNav()
             setGuideOpen(false)
+            setGuideSection(null)
             window.requestAnimationFrame(() => {
               document.getElementById('connection-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
             })
@@ -618,7 +780,24 @@ export const App: React.FC = () => {
       />
 
       {guideOpen ? (
-        <GuideView catalog={catalog} theme={theme} onBack={() => setGuideOpen(false)} />
+        <GuideView
+          catalog={catalog}
+          theme={resolvedTheme}
+          show3D={show3D}
+          initialSection={guideSection}
+          onEnable3D={() => setShow3D(true)}
+          onSelectSection={(sectionId) => {
+            markPushNav()
+            setGuideSection(sectionId)
+          }}
+          onCopyShareLink={handleCopyShareLink}
+          shareCopied={shareCopied}
+          onBack={() => {
+            markPushNav()
+            setGuideOpen(false)
+            setGuideSection(null)
+          }}
+        />
       ) : (
       <main
         ref={workspaceRef}
@@ -668,7 +847,10 @@ export const App: React.FC = () => {
               id="btn-filter-favorites"
               type="button"
               className={`toolbar-toggle ${onlyFavorites ? 'active' : ''}`}
-              onClick={() => setOnlyFavorites((v) => !v)}
+              onClick={() => {
+                markPushNav()
+                setOnlyFavorites((v) => !v)
+              }}
             >
               <Star size={14} fill={onlyFavorites ? 'currentColor' : 'none'} />
               <span className="hide-xs">{t.app.favorites}</span>
@@ -695,6 +877,7 @@ export const App: React.FC = () => {
                 type="button"
                 className={`chip ${selectedCategory === 'ALL' ? 'active' : ''}`}
                 onClick={() => {
+                  markPushNav()
                   setSelectedCategory('ALL')
                   setSelectedSubtype('ALL')
                 }}
@@ -709,6 +892,7 @@ export const App: React.FC = () => {
                     type="button"
                     className={`chip ${selectedCategory === cat ? 'active' : ''}`}
                     onClick={() => {
+                      markPushNav()
                       setSelectedCategory(cat)
                       setSelectedSubtype('ALL')
                     }}
@@ -725,7 +909,10 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 className={`chip subtle ${selectedSubtype === 'ALL' ? 'active' : ''}`}
-                onClick={() => setSelectedSubtype('ALL')}
+                onClick={() => {
+                  markPushNav()
+                  setSelectedSubtype('ALL')
+                }}
               >
                 {t.app.allCategory(selectedCategory)} <span className="chip-count">{categoryCounts[selectedCategory] ?? 0}</span>
               </button>
@@ -734,7 +921,10 @@ export const App: React.FC = () => {
                   key={opt.subtype}
                   type="button"
                   className={`chip subtle ${selectedSubtype === opt.subtype ? 'active' : ''}`}
-                  onClick={() => setSelectedSubtype((prev) => (prev === opt.subtype ? 'ALL' : opt.subtype))}
+                  onClick={() => {
+                    markPushNav()
+                    setSelectedSubtype((prev) => (prev === opt.subtype ? 'ALL' : opt.subtype))
+                  }}
                 >
                   {opt.label} <span className="chip-count">{opt.count}</span>
                 </button>
@@ -749,6 +939,7 @@ export const App: React.FC = () => {
                 type="button"
                 className="crumb-btn"
                 onClick={() => {
+                  markPushNav()
                   setSelectedCategory('ALL')
                   setSelectedSubtype('ALL')
                 }}
@@ -759,7 +950,10 @@ export const App: React.FC = () => {
               <button
                 type="button"
                 className={`crumb-btn ${selectedSubtype === 'ALL' ? 'current' : ''}`}
-                onClick={() => setSelectedSubtype('ALL')}
+                onClick={() => {
+                  markPushNav()
+                  setSelectedSubtype('ALL')
+                }}
               >
                 {selectedCategory}
               </button>
@@ -773,6 +967,7 @@ export const App: React.FC = () => {
                 type="button"
                 className="crumb-reset"
                 onClick={() => {
+                  markPushNav()
                   setSelectedCategory('ALL')
                   setSelectedSubtype('ALL')
                 }}
@@ -842,6 +1037,7 @@ export const App: React.FC = () => {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
+                  markPushNav()
                   setSearch('')
                   setSelectedCategory('ALL')
                   setSelectedSubtype('ALL')
@@ -866,63 +1062,20 @@ export const App: React.FC = () => {
             </div>
           )}
           <footer className="app-footer">
-            <div className="footer-meta-group">
-              <span>
-                {t.app.footerLibPrefix}
-                {catalog ? (
-                  <a
-                    className="mono commit-link"
-                    href={`https://github.com/${catalog.sourceRepo}/commit/${catalog.sourceCommit}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={t.app.viewCommitTitle(catalog.sourceRepo, catalog.sourceCommit)}
-                  >
-                    {catalog.sourceRepo}@{catalog.sourceCommit}
-                  </a>
-                ) : (
-                  <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
-                    queengooborg/Bambu-Lab-RFID-Library
-                  </a>
-                )}
-              </span>
-              {catalog && (catalog.sourceCommitDate || catalog.generatedAt) && (
-                <>
-                  <span className="footer-sep" aria-hidden="true">·</span>
-                  <span>
-                    {t.app.footerLibUpdated((catalog.sourceCommitDate ?? catalog.generatedAt).slice(0, 10))}
-                  </span>
-                </>
-              )}
-              {catalog && (
-                <span>{t.app.footerBundled(catalog.stats.bundledUidCount)}</span>
-              )}
-            </div>
-            <div className="footer-meta-group">
-              <span>
-                {t.app.footerAppLabel}{' '}
-                {APP_BUILD.commitUrl ? (
-                  <a
-                    className="mono commit-link"
-                    href={APP_BUILD.commitUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    title={t.app.viewCommitTitle(APP_BUILD.repo, APP_BUILD.commit)}
-                  >
-                    {APP_BUILD.version}
-                  </a>
-                ) : (
-                  <span className="mono">{APP_BUILD.version}</span>
-                )}
-              </span>
-              <span className="footer-sep" aria-hidden="true">·</span>
-              <span>
-                {t.app.footerPoweredBy}
-                <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
-                  chameleon-ultra.js
-                </a>
-                {t.app.footerRunsLocally}
-              </span>
-            </div>
+            <span>
+              {t.app.footerLibPrefix}
+              <a href="https://github.com/queengooborg/Bambu-Lab-RFID-Library" target="_blank" rel="noreferrer">
+                queengooborg/Bambu-Lab-RFID-Library
+              </a>
+              {catalog ? t.app.footerBundled(catalog.stats.bundledUidCount) : ''}
+            </span>
+            <span>
+              {t.app.footerPoweredBy}
+              <a href="https://github.com/taichunmin/chameleon-ultra.js" target="_blank" rel="noreferrer">
+                chameleon-ultra.js
+              </a>
+              {t.app.footerRunsLocally}
+            </span>
           </footer>
         </section>
 
@@ -980,6 +1133,9 @@ export const App: React.FC = () => {
           onClearCustom={() => setCustomDump(null)}
           favorite={selectedFilament ? favorites.includes(selectedFilament.id) : false}
           onToggleFavorite={() => selectedFilament && handleToggleFavorite(selectedFilament.id)}
+          show3D={show3D}
+          onCopyShareLink={handleCopyShareLink}
+          shareCopied={shareCopied}
           device={device}
           platform={platform}
           writeMode={writeMode}
@@ -1000,7 +1156,10 @@ export const App: React.FC = () => {
           onWrite={handleWrite}
           onSealOnly={handleSealOnly}
           open={writerOpen}
-          onClose={() => setWriterOpen(false)}
+          onClose={() => {
+            markPushNav()
+            setWriterOpen(false)
+          }}
         />
       </main>
       )}
@@ -1024,7 +1183,10 @@ export const App: React.FC = () => {
           id="btn-expand-writer-pill"
           type="button"
           className="writer-collapsed-pill"
-          onClick={() => setWriterOpen(true)}
+          onClick={() => {
+            markPushNav()
+            setWriterOpen(true)
+          }}
           aria-label={t.app.openInspectorFor(collapsedLabel)}
         >
           <span
@@ -1041,17 +1203,6 @@ export const App: React.FC = () => {
         </button>
       )}
 
-      <ScanModal
-        open={scanOpen}
-        onClose={() => setScanOpen(false)}
-        device={device}
-        scanning={scanningModal}
-        result={scanResult}
-        error={scanError}
-        onScan={handleModalScan}
-        onMatchInLibrary={handleMatchInLibrary}
-      />
-
       <ImportCustomModal
         open={importOpen}
         onClose={() => setImportOpen(false)}
@@ -1060,8 +1211,31 @@ export const App: React.FC = () => {
           setProgress(null)
           addLog('success', t.app.importedLog(entry.name, entry.meta.uid))
           setGuideOpen(false)
+          setGuideSection(null)
           setWriterOpen(true)
         }}
+        device={device}
+        scanning={scanningModal}
+        scanResult={scanResult}
+        scanError={scanError}
+        onScan={handleModalScan}
+        onMatchInLibrary={handleMatchInLibrary}
+      />
+
+      <SettingsModal
+        open={settingsOpen}
+        themeMode={themeMode}
+        resolvedTheme={resolvedTheme}
+        accentTheme={accentTheme}
+        show3D={show3D}
+        catalog={catalog}
+        favoritesCount={favorites.length}
+        historyCount={history.length}
+        onChangeThemeMode={setThemeMode}
+        onChangeAccentTheme={setAccentTheme}
+        onChangeShow3D={setShow3D}
+        onClearStorage={handleClearStorage}
+        onClose={() => setSettingsOpen(false)}
       />
     </div>
   )
