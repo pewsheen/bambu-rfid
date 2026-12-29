@@ -1,3 +1,5 @@
+import { isNozzleId, type NozzleId } from './nozzleCompat'
+
 export type SortOption = 'category' | 'name' | 'scans' | 'weight'
 
 export interface UrlNavState {
@@ -8,6 +10,7 @@ export interface UrlNavState {
   uid: number
   category: string
   subtype: string
+  nozzle: NozzleId | null
   search: string
   favoritesOnly: boolean
   sort: SortOption
@@ -33,6 +36,8 @@ export function parseUrlNav(search: string, hash: string): UrlNavState {
 
   const category = params.get('cat')?.trim() || 'ALL'
   const subtype = category !== 'ALL' ? params.get('sub')?.trim() || 'ALL' : 'ALL'
+  const nozzleRaw = params.get('nozzle')?.trim() || null
+  const nozzle: NozzleId | null = isNozzleId(nozzleRaw) ? nozzleRaw : null
   const q = params.get('q') ?? ''
   const favoritesOnly = params.get('fav') === '1' || params.get('fav') === 'true'
   const sortRaw = params.get('sort') as SortOption | null
@@ -46,6 +51,7 @@ export function parseUrlNav(search: string, hash: string): UrlNavState {
     uid,
     category,
     subtype,
+    nozzle,
     search: q,
     favoritesOnly,
     sort,
@@ -67,6 +73,9 @@ export function buildUrlNav(state: UrlNavState, pathname = '/'): string {
     if (state.subtype && state.subtype !== 'ALL') {
       params.set('sub', state.subtype)
     }
+  }
+  if (state.nozzle) {
+    params.set('nozzle', state.nozzle)
   }
   if (state.search.trim()) {
     params.set('q', state.search.trim())

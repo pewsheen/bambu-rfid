@@ -1,5 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  AlertTriangle,
   Check,
   CheckCircle2,
   Download,
@@ -12,6 +13,7 @@ import {
   RefreshCw,
   ScanLine,
   ShieldAlert,
+  Sparkles,
   Star,
   Trash2,
   X,
@@ -39,6 +41,14 @@ import {
   shareOrDownloadFile,
   triggerFileDownload,
 } from '../lib/bambuRfid'
+import {
+  BAMBU_FILAMENT_GUIDE_URL,
+  getFilamentNozzleProfile,
+  getNozzleIdForCell,
+  NOZZLE_SIZES,
+  NOZZLE_TYPES,
+  type NozzleId,
+} from '../lib/nozzleCompat'
 import { useI18n } from '../i18n'
 import { SpoolSwatch } from './SpoolSwatch'
 import { Spool3D } from './Spool3DLazy'
@@ -55,6 +65,8 @@ interface WriterPanelProps {
   favorite: boolean
   onToggleFavorite: () => void
   show3D: boolean
+  activeNozzle: NozzleId | null
+  onSelectNozzle: (id: NozzleId) => void
   onCopyShareLink: () => void
   shareCopied: boolean
   device: DeviceInfo | null
@@ -91,6 +103,8 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   favorite,
   onToggleFavorite,
   show3D,
+  activeNozzle,
+  onSelectNozzle,
   onCopyShareLink,
   shareCopied,
   device,
@@ -159,6 +173,13 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
   const subtypeLabel = customDump
     ? customDump.meta.detailedType || customDump.meta.filamentType || 'Custom'
     : filament?.subtype ?? 'PLA Basic'
+  const categoryLabel = customDump
+    ? customDump.meta.filamentType || undefined
+    : filament?.category
+  const nozzleProfile = useMemo(() => {
+    if (!filament && !customDump) return null
+    return getFilamentNozzleProfile(subtypeLabel, categoryLabel)
+  }, [filament, customDump, subtypeLabel, categoryLabel])
   const uidHex = activeMeta?.uid ?? selectedVariant?.uids[uidIndex]?.uid ?? ''
   const prodDate = activeMeta?.productionDate ?? selectedVariant?.uids[uidIndex]?.productionDate ?? ''
   const cuguiCardName = customDump
@@ -458,6 +479,130 @@ export const WriterPanel: React.FC<WriterPanelProps> = ({
                       <ShieldAlert size={14} style={{ flexShrink: 0, marginTop: 1 }} />
                       <div>{validationIssues.join(' ')}</div>
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* Nozzle Compatibility Matrix */}
+              {nozzleProfile && (
+                <div className="panel-section">
+                  <div className="section-label">
+                    <span>{t.nozzle.sectionTitle}</span>
+                    <a
+                      className="nozzle-wiki-link"
+                      href={BAMBU_FILAMENT_GUIDE_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t.nozzle.officialRef} <ExternalLink size={10} />
+                    </a>
+                  </div>
+
+                  {nozzleProfile.requires285mm ? (
+                    <div className="nozzle-req-badge danger">
+                      <AlertTriangle size={12} />
+                      <span>{t.nozzle.req285mm}</span>
+                    </div>
+                  ) : nozzleProfile.wearResistant === 'required' ? (
+                    <div className="nozzle-req-badge warn">
+                      <AlertTriangle size={12} />
+                      <span>{t.nozzle.reqHardened}</span>
+                    </div>
+                  ) : nozzleProfile.wearResistant === 'recommended' ? (
+                    <div className="nozzle-req-badge info">
+                      <Sparkles size={12} />
+                      <span>{t.nozzle.recHardened}</span>
+                    </div>
+                  ) : null}
+
+                  <div className="nozzle-matrix-wrap">
+                    <table className="nozzle-matrix" aria-label={t.nozzle.sectionTitle}>
+                      <thead>
+                        <tr>
+                          <th scope="col" className="nozzle-matrix-type-col">
+                            {t.nozzle.matrixType}
+                          </th>
+                          {NOZZLE_SIZES.map((sz) => (
+                            <th key={sz} scope="col" className="nozzle-matrix-size-col">
+                              {sz}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {NOZZLE_TYPES.map((type) => (
+                          <tr key={type}>
+                            <th scope="row" className="nozzle-matrix-row-label">
+                              {t.nozzle.shortTypes[type]}
+                            </th>
+                            {NOZZLE_SIZES.map((size) => {
+                              const nozzleId = getNozzleIdForCell(type, size)
+                              if (!nozzleId) {
+                                return (
+                                  <td key={size} className="nozzle-matrix-cell">
+                                    <span className="nozzle-cell-na" aria-label={t.nozzle.notAvailable}>
+                                      —
+                                    </span>
+                                  </td>
+                                )
+                              }
+                              const level = nozzleProfile.support[nozzleId]
+                              const isSelected = activeNozzle === nozzleId
+                              const levelText =
+                                level === 'recommended'
+                                  ? t.nozzle.levelRecommended
+                                  : level === 'compatible'
+                                    ? t.nozzle.levelCompatible
+                                    : level === 'not-recommended'
+                                      ? t.nozzle.levelNotRecommended
+                                      : t.nozzle.levelIncompatible
+                              const cellLabel = `${t.nozzle.optionLabel(size, t.nozzle.types[type])} · ${levelText}`
+                              return (
+                                <td key={size} className="nozzle-matrix-cell">
+                                  <button
+                                    type="button"
+                                    className={`nozzle-cell-btn ${level} ${isSelected ? 'selected' : ''}`}
+                                    aria-label={cellLabel}
+                                    aria-pressed={isSelected}
+                                    title={`${cellLabel} — ${t.nozzle.clickToFilter}`}
+                                    onClick={() => onSelectNozzle(nozzleId)}
+                                  >
+                                    {level === 'recommended' ? (
+                                      <Sparkles size={12} />
+                                    ) : level === 'compatible' ? (
+                                      <Check size={13} />
+                                    ) : level === 'not-recommended' ? (
+                                      <AlertTriangle size={12} />
+                                    ) : (
+                                      <X size={12} />
+                                    )}
+                                  </button>
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="nozzle-legend" aria-hidden="true">
+                    <span className="nozzle-legend-item recommended">
+                      <Sparkles size={10} /> {t.nozzle.levelRecommended}
+                    </span>
+                    <span className="nozzle-legend-item compatible">
+                      <Check size={11} /> {t.nozzle.levelCompatible}
+                    </span>
+                    <span className="nozzle-legend-item not-recommended">
+                      <AlertTriangle size={10} /> {t.nozzle.levelNotRecommended}
+                    </span>
+                    <span className="nozzle-legend-item incompatible">
+                      <X size={11} /> {t.nozzle.levelIncompatible}
+                    </span>
+                  </div>
+
+                  {nozzleProfile.noteKey && (
+                    <p className="nozzle-note">{t.nozzle.notes[nozzleProfile.noteKey]}</p>
                   )}
                 </div>
               )}

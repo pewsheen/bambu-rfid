@@ -34,6 +34,16 @@ import {
   type ThemeMode,
 } from './lib/libraryStore'
 import { parseUrlNav, syncUrlNav, type SortOption } from './lib/urlNavigation'
+import {
+  getFilamentNozzleProfile,
+  getNozzleSupport,
+  isNozzleId,
+  matchesNozzleFilter,
+  NOZZLE_SPECS,
+  NOZZLE_TYPES,
+  type NozzleFilterMode,
+  type NozzleId,
+} from './lib/nozzleCompat'
 import { detectPlatform } from './lib/platform'
 import { useI18n } from './i18n'
 import { ConnectionBar } from './components/ConnectionBar'
@@ -112,6 +122,8 @@ export const App: React.FC = () => {
   const [search, setSearch] = useState(initialNav.search)
   const [selectedCategory, setSelectedCategory] = useState<string>(initialNav.category)
   const [selectedSubtype, setSelectedSubtype] = useState<string>(initialNav.subtype)
+  const [selectedNozzle, setSelectedNozzle] = useState<NozzleId | null>(initialNav.nozzle)
+  const [nozzleFilterMode, setNozzleFilterMode] = useState<NozzleFilterMode>('supported')
   const [onlyFavorites, setOnlyFavorites] = useState(initialNav.favoritesOnly)
   const [sortBy, setSortBy] = useState<SortOption>(initialNav.sort)
 
@@ -304,6 +316,7 @@ export const App: React.FC = () => {
         uid: uidIndex,
         category: selectedCategory,
         subtype: selectedSubtype,
+        nozzle: selectedNozzle,
         search,
         favoritesOnly: onlyFavorites,
         sort: sortBy,
@@ -320,6 +333,7 @@ export const App: React.FC = () => {
     uidIndex,
     selectedCategory,
     selectedSubtype,
+    selectedNozzle,
     search,
     onlyFavorites,
     sortBy,
@@ -335,6 +349,8 @@ export const App: React.FC = () => {
       setSearch(nav.search)
       setSelectedCategory(nav.category)
       setSelectedSubtype(nav.subtype)
+      setSelectedNozzle(nav.nozzle)
+      setNozzleFilterMode('supported')
       setOnlyFavorites(nav.favoritesOnly)
       setSortBy(nav.sort)
       if (nav.filament) {
@@ -463,6 +479,56 @@ export const App: React.FC = () => {
     }
   }, [customDump, selectedFilament, variantIndex, uidIndex])
 
+  const handleSelectNozzle = useCallback(
+    (next: NozzleId | null) => {
+      markPushNav()
+      setSelectedNozzle(next)
+      setNozzleFilterMode('supported')
+    },
+    [markPushNav],
+  )
+
+  const matchesNozzle = useCallback(
+    (f: FilamentItem): boolean => {
+      if (!selectedNozzle) return true
+      const level = getNozzleSupport(getFilamentNozzleProfile(f.subtype, f.category), selectedNozzle)
+      return matchesNozzleFilter(level, nozzleFilterMode)
+    },
+    [selectedNozzle, nozzleFilterMode],
+  )
+
+  // Support-level breakdown for the active nozzle (before support-level mode filter)
+  const nozzleCounts = useMemo(() => {
+    const counts = { recommended: 0, compatible: 0, notRecommended: 0, incompatible: 0 }
+    if (!catalog || !selectedNozzle) return counts
+    const q = search.trim().toLowerCase()
+    for (const f of catalog.filaments) {
+      if (onlyFavorites && !favorites.includes(f.id)) continue
+      if (selectedCategory !== 'ALL' && f.category !== selectedCategory) continue
+      if (selectedSubtype !== 'ALL' && f.subtype !== selectedSubtype) continue
+      if (q) {
+        const hit =
+          f.colorName.toLowerCase().includes(q) ||
+          f.subtype.toLowerCase().includes(q) ||
+          f.category.toLowerCase().includes(q) ||
+          f.variants.some(
+            (v) =>
+              v.variantId.toLowerCase().includes(q) ||
+              v.materialId.toLowerCase().includes(q) ||
+              v.colorHex.toLowerCase().includes(q) ||
+              v.uids.some((u) => u.uid.toLowerCase().includes(q)),
+          )
+        if (!hit) continue
+      }
+      const level = getNozzleSupport(getFilamentNozzleProfile(f.subtype, f.category), selectedNozzle)
+      if (level === 'recommended') counts.recommended += 1
+      else if (level === 'compatible') counts.compatible += 1
+      else if (level === 'not-recommended') counts.notRecommended += 1
+      else counts.incompatible += 1
+    }
+    return counts
+  }, [catalog, selectedNozzle, onlyFavorites, favorites, selectedCategory, selectedSubtype, search])
+
   // Subtypes for active category (with counts & short labels)
   const availableSubtypes = useMemo(() => {
     if (!catalog || selectedCategory === 'ALL') return []
@@ -470,6 +536,7 @@ export const App: React.FC = () => {
     for (const f of catalog.filaments) {
       if (f.category !== selectedCategory) continue
       if (onlyFavorites && !favorites.includes(f.id)) continue
+      if (!matchesNozzle(f)) continue
       counts.set(f.subtype, (counts.get(f.subtype) ?? 0) + 1)
     }
     return [...counts.entries()]
@@ -479,7 +546,7 @@ export const App: React.FC = () => {
         count,
       }))
       .sort((a, b) => a.label.localeCompare(b.label))
-  }, [catalog, selectedCategory, onlyFavorites, favorites, t.app.standard])
+  }, [catalog, selectedCategory, onlyFavorites, favorites, matchesNozzle, t.app.standard])
 
   // Category counts
   const categoryCounts = useMemo(() => {
@@ -487,15 +554,17 @@ export const App: React.FC = () => {
     if (!catalog) return counts
     for (const f of catalog.filaments) {
       if (onlyFavorites && !favorites.includes(f.id)) continue
+      if (!matchesNozzle(f)) continue
       counts[f.category] = (counts[f.category] || 0) + 1
     }
     return counts
-  }, [catalog, onlyFavorites, favorites])
+  }, [catalog, onlyFavorites, favorites, matchesNozzle])
 
   const totalScopeCount = useMemo(() => {
     if (!catalog) return 0
-    return onlyFavorites ? catalog.filaments.filter((f) => favorites.includes(f.id)).length : catalog.stats.filamentCount
-  }, [catalog, onlyFavorites, favorites])
+    if (!onlyFavorites && !selectedNozzle) return catalog.stats.filamentCount
+    return catalog.filaments.filter((f) => (!onlyFavorites || favorites.includes(f.id)) && matchesNozzle(f)).length
+  }, [catalog, onlyFavorites, selectedNozzle, favorites, matchesNozzle])
 
   // Filtered & sorted filaments
   const filteredFilaments = useMemo(() => {
@@ -505,6 +574,7 @@ export const App: React.FC = () => {
       if (onlyFavorites && !favorites.includes(f.id)) return false
       if (selectedCategory !== 'ALL' && f.category !== selectedCategory) return false
       if (selectedSubtype !== 'ALL' && f.subtype !== selectedSubtype) return false
+      if (!matchesNozzle(f)) return false
       if (!q) return true
       if (
         f.colorName.toLowerCase().includes(q) ||
@@ -535,7 +605,7 @@ export const App: React.FC = () => {
       sorted.sort((a, b) => (b.variants[0]?.weightGrams ?? 0) - (a.variants[0]?.weightGrams ?? 0))
     }
     return sorted
-  }, [catalog, search, selectedCategory, selectedSubtype, onlyFavorites, favorites, sortBy])
+  }, [catalog, search, selectedCategory, selectedSubtype, onlyFavorites, favorites, matchesNozzle, sortBy])
 
   const handleSelectFilament = (id: string) => {
     markPushNav()
@@ -719,6 +789,8 @@ export const App: React.FC = () => {
       setCustomDump(null)
       setSelectedCategory('ALL')
       setSelectedSubtype('ALL')
+      setSelectedNozzle(null)
+      setNozzleFilterMode('supported')
       setSearch('')
       setSelectedId(match.id)
       const vi = match.variants.findIndex((v) => v.variantId === variantId || v.uids.some((u) => u.uid === uid))
@@ -848,6 +920,28 @@ export const App: React.FC = () => {
               )}
             </div>
 
+            <select
+              id="select-nozzle"
+              className={`toolbar-select toolbar-nozzle-select ${selectedNozzle ? 'active' : ''}`}
+              aria-label={t.nozzle.filterAriaLabel}
+              value={selectedNozzle ?? ''}
+              onChange={(e) => {
+                const val = e.target.value
+                handleSelectNozzle(isNozzleId(val) ? val : null)
+              }}
+            >
+              <option value="">{t.nozzle.allNozzles}</option>
+              {NOZZLE_TYPES.map((type) => (
+                <optgroup key={type} label={t.nozzle.types[type]}>
+                  {NOZZLE_SPECS.filter((n) => n.type === type).map((spec) => (
+                    <option key={spec.id} value={spec.id}>
+                      {t.nozzle.optionLabel(spec.size, t.nozzle.types[spec.type])}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+
             <button
               id="btn-filter-favorites"
               type="button"
@@ -875,6 +969,57 @@ export const App: React.FC = () => {
             </select>
           </div>
 
+          {/* Active Nozzle Support Filter Bar */}
+          {selectedNozzle && (
+            <div className="nozzle-filter-bar" role="region" aria-label={t.nozzle.filterAriaLabel}>
+              <div className="nozzle-filter-pills">
+                <button
+                  type="button"
+                  className={`chip subtle ${nozzleFilterMode === 'supported' ? 'active' : ''}`}
+                  onClick={() => setNozzleFilterMode('supported')}
+                >
+                  {t.nozzle.modeSupported}{' '}
+                  <span className="chip-count">{nozzleCounts.recommended + nozzleCounts.compatible}</span>
+                </button>
+                {nozzleCounts.recommended > 0 && (
+                  <button
+                    type="button"
+                    className={`chip subtle ${nozzleFilterMode === 'recommended' ? 'active' : ''}`}
+                    onClick={() => setNozzleFilterMode('recommended')}
+                  >
+                    {t.nozzle.modeRecommended} <span className="chip-count">{nozzleCounts.recommended}</span>
+                  </button>
+                )}
+                {nozzleCounts.notRecommended > 0 && (
+                  <button
+                    type="button"
+                    className={`chip subtle ${nozzleFilterMode === 'all-usable' ? 'active' : ''}`}
+                    onClick={() => setNozzleFilterMode('all-usable')}
+                  >
+                    {t.nozzle.modeIncludeNotRec}{' '}
+                    <span className="chip-count">
+                      {nozzleCounts.recommended + nozzleCounts.compatible + nozzleCounts.notRecommended}
+                    </span>
+                  </button>
+                )}
+              </div>
+              <div className="nozzle-filter-meta">
+                {nozzleCounts.incompatible > 0 && (
+                  <span className="nozzle-hidden-note">
+                    {t.nozzle.hiddenIncompatible(nozzleCounts.incompatible)}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="crumb-reset"
+                  onClick={() => handleSelectNozzle(null)}
+                >
+                  {t.nozzle.clearNozzle}
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Categories */}
           {catalog && (
             <div className="chip-row" role="tablist" aria-label={t.app.categoriesAriaLabel}>
@@ -890,7 +1035,12 @@ export const App: React.FC = () => {
                 {t.app.all} <span className="chip-count">{totalScopeCount}</span>
               </button>
               {catalog.categories
-                .filter((cat) => !onlyFavorites || (categoryCounts[cat] ?? 0) > 0 || selectedCategory === cat)
+                .filter(
+                  (cat) =>
+                    (!onlyFavorites && !selectedNozzle) ||
+                    (categoryCounts[cat] ?? 0) > 0 ||
+                    selectedCategory === cat,
+                )
                 .map((cat) => (
                   <button
                     key={cat}
@@ -1046,6 +1196,8 @@ export const App: React.FC = () => {
                   setSearch('')
                   setSelectedCategory('ALL')
                   setSelectedSubtype('ALL')
+                  setSelectedNozzle(null)
+                  setNozzleFilterMode('supported')
                   setOnlyFavorites(false)
                 }}
               >
@@ -1060,6 +1212,11 @@ export const App: React.FC = () => {
                   filament={f}
                   selected={!customDump && selectedId === f.id}
                   favorite={favorites.includes(f.id)}
+                  nozzleSupport={
+                    selectedNozzle
+                      ? getNozzleSupport(getFilamentNozzleProfile(f.subtype, f.category), selectedNozzle)
+                      : null
+                  }
                   onSelect={() => handleSelectFilament(f.id)}
                   onToggleFavorite={(e) => handleToggleFavorite(f.id, e)}
                 />
@@ -1139,6 +1296,8 @@ export const App: React.FC = () => {
           favorite={selectedFilament ? favorites.includes(selectedFilament.id) : false}
           onToggleFavorite={() => selectedFilament && handleToggleFavorite(selectedFilament.id)}
           show3D={show3D}
+          activeNozzle={selectedNozzle}
+          onSelectNozzle={(id) => handleSelectNozzle(selectedNozzle === id ? null : id)}
           onCopyShareLink={handleCopyShareLink}
           shareCopied={shareCopied}
           device={device}

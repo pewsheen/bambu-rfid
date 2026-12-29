@@ -1,6 +1,7 @@
 import React from 'react'
-import { Star } from 'lucide-react'
+import { AlertTriangle, Check, Sparkles, Star } from 'lucide-react'
 import type { FilamentItem } from '../types'
+import type { NozzleSupportLevel } from '../lib/nozzleCompat'
 import { SpoolSwatch } from './SpoolSwatch'
 
 import { useI18n } from '../i18n'
@@ -9,6 +10,7 @@ interface FilamentCardProps {
   filament: FilamentItem
   selected: boolean
   favorite: boolean
+  nozzleSupport?: NozzleSupportLevel | null
   onSelect: () => void
   onToggleFavorite: (e: React.MouseEvent) => void
 }
@@ -17,6 +19,7 @@ export const FilamentCard: React.FC<FilamentCardProps> = ({
   filament,
   selected,
   favorite,
+  nozzleSupport,
   onSelect,
   onToggleFavorite,
 }) => {
@@ -46,14 +49,34 @@ export const FilamentCard: React.FC<FilamentCardProps> = ({
           size={46}
           label={`${filament.subtype} ${filament.colorName}`}
         />
-        <button
-          type="button"
-          className={`fav-btn ${favorite ? 'active' : ''}`}
-          aria-label={favorite ? t.card.favRemove(filament.colorName) : t.card.favAdd(filament.colorName)}
-          onClick={onToggleFavorite}
-        >
-          <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
-        </button>
+        <div className="card-top-right">
+          {nozzleSupport && nozzleSupport !== 'incompatible' && (
+            <span className={`nozzle-fit-pill ${nozzleSupport}`}>
+              {nozzleSupport === 'recommended' ? (
+                <Sparkles size={11} />
+              ) : nozzleSupport === 'compatible' ? (
+                <Check size={11} />
+              ) : (
+                <AlertTriangle size={11} />
+              )}
+              <span>
+                {nozzleSupport === 'recommended'
+                  ? t.nozzle.levelRecommended
+                  : nozzleSupport === 'compatible'
+                    ? t.nozzle.levelCompatible
+                    : t.nozzle.levelNotRecommended}
+              </span>
+            </span>
+          )}
+          <button
+            type="button"
+            className={`fav-btn ${favorite ? 'active' : ''}`}
+            aria-label={favorite ? t.card.favRemove(filament.colorName) : t.card.favAdd(filament.colorName)}
+            onClick={onToggleFavorite}
+          >
+            <Star size={15} fill={favorite ? 'currentColor' : 'none'} />
+          </button>
+        </div>
       </div>
 
       <div className="card-body">

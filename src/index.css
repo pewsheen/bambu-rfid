@@ -3559,3 +3559,306 @@ a:hover {
   }
 }
 
+/* ============================================================
+   Nozzle Compatibility Filter, Card Badges & Detail Matrix
+   ============================================================ */
+.toolbar-nozzle-select {
+  max-width: 210px;
+}
+
+.toolbar-nozzle-select.active {
+  background-color: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 36%, transparent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.nozzle-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface));
+}
+
+.nozzle-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.nozzle-filter-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+.nozzle-hidden-note {
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.card-top-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nozzle-fit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.nozzle-fit-pill.recommended {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.nozzle-fit-pill.compatible {
+  background: var(--surface-subtle);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.nozzle-fit-pill.not-recommended {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent);
+}
+
+/* Writer Panel — Nozzle Compatibility Matrix */
+.nozzle-wiki-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--text-2xs);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-faint);
+  text-decoration: none;
+  transition: color 0.14s ease;
+}
+
+.nozzle-wiki-link:hover {
+  color: var(--accent);
+}
+
+.nozzle-req-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.nozzle-req-badge svg {
+  flex-shrink: 0;
+}
+
+.nozzle-req-badge.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 28%, transparent);
+}
+
+.nozzle-req-badge.info {
+  background: var(--info-soft);
+  color: var(--info);
+  border: 1px solid color-mix(in srgb, var(--info) 28%, transparent);
+}
+
+.nozzle-req-badge.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, transparent);
+}
+
+.nozzle-matrix-wrap {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.nozzle-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.nozzle-matrix thead th {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  color: var(--text-faint);
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 60%, var(--surface-subtle));
+}
+
+.nozzle-matrix-type-col {
+  text-align: left;
+  padding-left: 10px !important;
+  width: 38%;
+}
+
+.nozzle-matrix-size-col {
+  text-align: center;
+  width: 15.5%;
+}
+
+.nozzle-matrix tbody tr + tr th,
+.nozzle-matrix tbody tr + tr td {
+  border-top: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+.nozzle-matrix-row-label {
+  text-align: left;
+  padding: 5px 4px 5px 10px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nozzle-matrix-cell {
+  text-align: center;
+  padding: 4px 2px;
+}
+
+.nozzle-cell-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.nozzle-cell-btn:hover {
+  transform: translateY(-0.5px);
+}
+
+.nozzle-cell-btn.recommended {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+.nozzle-cell-btn.compatible {
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--surface));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.nozzle-cell-btn.not-recommended {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 28%, transparent);
+}
+
+.nozzle-cell-btn.incompatible {
+  background: color-mix(in srgb, var(--danger-soft) 65%, transparent);
+  color: var(--danger);
+  opacity: 0.78;
+}
+
+.nozzle-cell-btn.selected {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.nozzle-cell-na {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  opacity: 0.45;
+}
+
+.nozzle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: var(--text-2xs);
+  color: var(--text-faint);
+  padding: 0 2px;
+}
+
+.nozzle-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 500;
+}
+
+.nozzle-legend-item.recommended,
+.nozzle-legend-item.compatible {
+  color: var(--accent);
+}
+
+.nozzle-legend-item.not-recommended {
+  color: var(--warn);
+}
+
+.nozzle-legend-item.incompatible {
+  color: var(--danger);
+}
+
+.nozzle-note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+@media (max-width: 560px) {
+  .toolbar-nozzle-select {
+    max-width: none;
+    flex: 1 1 160px;
+  }
+
+  .nozzle-filter-meta {
+    width: 100%;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}
+
+

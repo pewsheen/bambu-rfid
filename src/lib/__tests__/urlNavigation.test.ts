@@ -11,13 +11,14 @@ describe('urlNavigation', () => {
       uid: 0,
       category: 'ALL',
       subtype: 'ALL',
+      nozzle: null,
       search: '',
       favoritesOnly: false,
       sort: 'category',
     })
   })
 
-  it('round-trips filament deep link with variant, uid, and filters', () => {
+  it('round-trips filament deep link with variant, uid, nozzle, and filters', () => {
     const state: UrlNavState = {
       view: 'library',
       section: null,
@@ -26,13 +27,14 @@ describe('urlNavigation', () => {
       uid: 3,
       category: 'PLA',
       subtype: 'PLA Basic',
+      nozzle: '0.4-tc',
       search: 'green',
       favoritesOnly: true,
       sort: 'name',
     }
     const url = buildUrlNav(state, '/')
     expect(url).toBe(
-      '/?cat=PLA&sub=PLA+Basic&q=green&fav=1&sort=name&filament=pla-pla-basic-bambu-green&variant=1&uid=3',
+      '/?cat=PLA&sub=PLA+Basic&nozzle=0.4-tc&q=green&fav=1&sort=name&filament=pla-pla-basic-bambu-green&variant=1&uid=3',
     )
     const [pathAndSearch, hash = ''] = url.split('#')
     const [, search = ''] = pathAndSearch.split('?')
@@ -48,6 +50,7 @@ describe('urlNavigation', () => {
       uid: 1,
       category: 'PLA',
       subtype: 'PLA Basic',
+      nozzle: '0.6-hf',
       search: 'ignored-in-guide',
       favoritesOnly: false,
       sort: 'category',
@@ -59,12 +62,13 @@ describe('urlNavigation', () => {
     expect(parsed.section).toBe('guide-compat')
   })
 
-  it('omits default params and sanitizes invalid numbers/sorts', () => {
-    const parsed = parseUrlNav('?filament=abc&variant=-2&uid=nan&sort=bogus&sub=PLA+Matte', '')
+  it('omits default params and sanitizes invalid numbers, nozzle, and sorts', () => {
+    const parsed = parseUrlNav('?filament=abc&variant=-2&uid=nan&sort=bogus&sub=PLA+Matte&nozzle=0.2-tc', '')
     expect(parsed.variant).toBe(0)
     expect(parsed.uid).toBe(0)
     expect(parsed.sort).toBe('category')
     expect(parsed.subtype).toBe('ALL')
+    expect(parsed.nozzle).toBeNull()
 
     expect(
       buildUrlNav(
@@ -76,6 +80,7 @@ describe('urlNavigation', () => {
           uid: 0,
           category: 'ALL',
           subtype: 'ALL',
+          nozzle: null,
           search: '   ',
           favoritesOnly: false,
           sort: 'category',
